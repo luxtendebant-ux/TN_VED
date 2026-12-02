@@ -13,7 +13,7 @@
 """
 import argparse, csv, datetime as dt, io, json, os, re, sys, urllib.request, zipfile
 
-FNS_URL = os.environ.get("FNS_URL", "https://data.nalog.ru/html/sites/www.new.nalog.ru/2023/program/TNVED.ZIP")
+FNS_URL = os.environ.get("FNS_URL") or "https://data.nalog.ru/html/sites/www.new.nalog.ru/2023/program/TNVED.ZIP"
 TWS_URL = "https://www.tws.by/tws/tnved/download/excel"
 WCO_URL = "https://raw.githubusercontent.com/datasets/harmonized-system/main/data/harmonized-system.csv"
 US_URL = "https://hts.usitc.gov/reststop/exportList?from=0100&to=9999&format=JSON&styles=false"

@@ -656,9 +656,10 @@ async function llmCall(id, system, user, { json = true } = {}) {
     if (json && id === "openai") body.response_format = { type: "json_object" };
   }
   let r;
-  try { r = await fetch(proxied(url, c.useProxy), { method: "POST", headers, body: JSON.stringify(body) }); }
-  catch (e) { throw new Error("Сетевая ошибка/CORS при обращении к " + url + ". " + (P.type === "ollama" ? "Проверьте, что Ollama запущена и задана OLLAMA_ORIGINS." : "Проверьте адрес или включите прокси.")); }
-  const txt = await r.text();
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), (+LS.get("tnved.timeout", 180)) * 1000);
+  try { r = await fetch(proxied(url, c.useProxy), { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal }); }
+  catch (e) { clearTimeout(timer); if (e.name === "AbortError") throw new Error("Превышено время ожидания ответа нейросети (" + LS.get("tnved.timeout", 180) + " с)."); throw new Error("Сетевая ошибка/CORS при обращении к " + url + ". " + (P.type === "ollama" ? "Проверьте, что Ollama запущена и задана OLLAMA_ORIGINS." : "Проверьте адрес или включите прокси.")); }
+  const txt = await r.text(); clearTimeout(timer);
   if (!r.ok) throw new Error("HTTP " + r.status + ": " + txt.slice(0, 400));
   const d = JSON.parse(txt);
   if (P.type === "ollama") return d.message?.content || "";
@@ -671,7 +672,8 @@ async function llmModels(id) {
   if (P.type === "ollama") url = c.base.replace(/\/$/, "") + "/api/tags";
   else if (P.type === "anthropic") { url = c.base.replace(/\/$/, "") + "/v1/models"; Object.assign(headers, { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }); }
   else { url = c.base.replace(/\/$/, "") + "/models"; if (id === "yandex") { headers.Authorization = "Api-Key " + key; if (c.folder) headers["OpenAI-Project"] = c.folder; } else if (key) headers.Authorization = "Bearer " + key; }
-  const r = await fetch(proxied(url, c.useProxy), { headers }); const t = await r.text(); if (!r.ok) throw new Error("HTTP " + r.status + ": " + t.slice(0, 300));
+  let r; try { r = await fetch(proxied(url, c.useProxy), { headers, signal: AbortSignal.timeout(30000) }); } catch (e) { throw new Error("Сетевая ошибка/CORS при обращении к " + url + (P.type === "ollama" ? ". Проверьте OLLAMA_ORIGINS." : ". Проверьте адрес или включите прокси.")); }
+  const t = await r.text(); if (!r.ok) throw new Error("HTTP " + r.status + ": " + t.slice(0, 300));
   const d = JSON.parse(t);
   return P.type === "ollama" ? (d.models || []).map(m => m.name) : (d.data || []).map(m => m.id);
 }
@@ -923,7 +925,8 @@ async function altaPopup(code, test) {
   const f = readForm(), secret = md5(`${code}:${login}:${md5(pass)}`);
   const q = `tncode=${code}&login=${encodeURIComponent(login)}&secret=${secret}&date=${f.date}&mode=${f.dir}` + (cfg.country ? "&country=" + encodeURIComponent(cfg.country) : "");
   try {
-    const [x1, x2] = await Promise.all([fetch("https://www.alta.ru/tnved/xml/?" + q).then(r => r.text()), fetch("https://www.alta.ru/tnved/xml_nodes/?" + q).then(r => r.text())]);
+    const get = async u => { for (let i = 0; ; i++) { try { return await (await fetch(u, { signal: AbortSignal.timeout(30000) })).text(); } catch (e) { if (i >= 2) throw new Error("сервер Альта-Софт не ответил (" + e.message + ")"); await new Promise(r => setTimeout(r, 1500)); } } };
+    const x1 = await get("https://www.alta.ru/tnved/xml/?" + q), x2 = await get("https://www.alta.ru/tnved/xml_nodes/?" + q);
     const p = new DOMParser(), d1 = p.parseFromString(x1, "text/xml"), d2 = p.parseFromString(x2, "text/xml");
     const err = d1.querySelector("Error"); if (err) { body.innerHTML = `<div class="alert err"><b>Ошибка ${esc(err.querySelector("ErrorCode")?.textContent)}</b>${esc(err.querySelector("ErrorDescr")?.textContent)}</div>`; return; }
     const tx = (el, s) => el?.querySelector(s)?.textContent?.trim() || "";
@@ -1278,6 +1281,7 @@ function showPage(p) {
   if (p === "bases") renderBases(); if (p === "llm") renderLLM(); if (p === "history") renderHistory(); if (p === "tree" && !$("#tree").innerHTML) renderTreeRoot();
   history.replaceState(null, "", "#" + p); window.scrollTo(0, 0);
 }
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && $("#p-" + h) && $("#p-" + h).classList.contains("hidden")) showPage(h); });
 document.addEventListener("click", e => { const a = e.target.closest("[data-page]"); if (a && a.tagName === "A") { e.preventDefault(); showPage(a.dataset.page); } });
 $("#f-provider").addEventListener("change", provHint);
 $("#t-base").addEventListener("change", renderTreeRoot); $("#t-valid").addEventListener("change", renderTreeRoot);

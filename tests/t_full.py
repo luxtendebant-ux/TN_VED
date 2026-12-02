@@ -1,0 +1,122 @@
+import asyncio, os, json, sys, time
+from playwright.async_api import async_playwright
+URL=sys.argv[1] if len(sys.argv)>1 else "https://luxtendebant-ux.github.io/TN_VED/"
+RES=[]
+def rep(name, ok, info=""):
+    RES.append((name, ok, info)); print(("OK  " if ok else "FAIL"), name, "|", str(info)[:200], flush=True)
+async def main():
+    async with async_playwright() as p:
+        prx=os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+        br=await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox","--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessRespectPreflightResults"], proxy={"server":prx,"bypass":"localhost,127.0.0.1"} if prx else None)
+        ctx=await br.new_context(ignore_https_errors=True, viewport={"width":1366,"height":1000}, accept_downloads=True)
+        await ctx.grant_permissions(["clipboard-read","clipboard-write"])
+        pg=await ctx.new_page(); errs=[]
+        pg.on("pageerror", lambda e: errs.append("PAGEERR "+str(e)))
+        pg.on("console", lambda m: errs.append(m.text) if m.type=="error" else None)
+        t0=time.time(); await pg.goto(URL)
+        await pg.wait_for_function("document.querySelector('#tb-status').textContent.includes('eec')", timeout=300000)
+        st=await pg.inner_text("#tb-status"); nb=await pg.evaluate("BASES.size")
+        rep("Автозагрузка всех баз из data/", nb==5, f"{nb} баз за {time.time()-t0:.0f} с; {st}")
+        al=await pg.inner_text("#env-alerts"); rep("Нет предупреждений об отсутствии/устаревании баз", al.strip()=="", al[:150])
+        # локальный поиск
+        await pg.check("input[name=mode][value=local]"); await pg.fill("#f-desc","Насос центробежный электрический для перекачки нефти")
+        await pg.click("#btn-run"); await pg.wait_for_selector("#ru-list li", timeout=60000)
+        top=await pg.eval_on_selector_all("#ru-list li .code","e=>e.slice(0,3).map(x=>x.innerText)")
+        rep("Локальный поиск", any(t.startswith("8413 70") for t in top), top)
+        pages=await pg.eval_on_selector_all("#ru-pager button","e=>e.length"); 
+        if pages>1:
+            await pg.click("#ru-pager button >> nth=1"); t2=await pg.eval_on_selector_all("#ru-list li .code","e=>e.slice(0,1).map(x=>x.innerText)")
+            rep("Пагинация результатов", t2!=top[:1], f"страниц {pages}")
+        # ИИ с имитацией Ollama
+        await pg.check("input[name=mode][value=ai]")
+        await pg.evaluate("""()=>{LLM.ollama={base:'http://127.0.0.1:11434',model:'qwen3:14b',temperature:'0.1',numctx:'16384'};LS.set('tnved.llm',LLM);fillProviders();document.querySelector('#f-provider').value='ollama';provHint();}""")
+        await pg.fill("#f-desc","Газоанализатор переносной электронный для определения концентрации метана в воздухе")
+        await pg.click("#btn-run")
+        try:
+            await pg.wait_for_selector("#ai-out .decision", timeout=60000)
+            dec=await pg.inner_text("#ai-out .decision"); rep("Подбор с нейросетью (имитация Ollama на localhost)", "9027 10 100 0" in dec and "ПРОВЕРЕНО" in dec.upper(), dec.replace("\n"," "))
+            rt=await pg.inner_text("#ai-out"); rep("Ставка/доп. ед. в заключении", "пошлина ЕТТ" in rt, rt[rt.find("пошлина ЕТТ"):][:60])
+            await pg.click("text=Копировать"); await pg.wait_for_timeout(300); clip=await pg.evaluate("navigator.clipboard.readText()")
+            rep("Копирование заключения", "Проект классификации" in clip, clip[:60])
+            async with pg.expect_download() as d: await pg.click("#ai-out button:has-text('Скачать .md')")
+            dl=await d.value; rep("Скачивание заключения .md", dl.suggested_filename.endswith(".md"), dl.suggested_filename)
+        except Exception as e: rep("Подбор с нейросетью (имитация Ollama на localhost)", False, e)
+        # отказ нейросети -> локальные результаты
+        await pg.evaluate("""()=>{LLM.ollama.base='http://127.0.0.1:9';LS.set('tnved.llm',LLM);}""")
+        await pg.click("#btn-run"); await pg.wait_for_selector("#ai-out .alert.err", timeout=60000)
+        rep("Недоступная нейросеть: ошибка + локальные результаты", await pg.locator("#ru-list li").count()>0, (await pg.inner_text("#ai-out .alert.err"))[:120])
+        await pg.evaluate("""()=>{LLM.ollama.base='http://127.0.0.1:11434';LS.set('tnved.llm',LLM);}""")
+        # быстрый поиск в шапке
+        await pg.fill(".mast-search input","9027 10"); await pg.press(".mast-search input","Enter"); await pg.wait_for_timeout(600)
+        rep("Быстрый поиск по коду (шапка)", await pg.locator("#tn-9027101000").count()==1)
+        await pg.fill(".mast-search input","газоанализатор"); await pg.press(".mast-search input","Enter"); await pg.wait_for_timeout(600)
+        rep("Быстрый поиск по слову", "9027" in await pg.inner_text("#tree"))
+        # дерево ЕЭК: заголовки без кода, примечания
+        await pg.evaluate("openTree('9001','9001404100','eec_tnved')"); await pg.wait_for_timeout(500); tt=await pg.inner_text("#tree")
+        rep("Дерево: строки-заголовки без кода", "– – для коррекции зрения:" in tt)
+        rep("Дерево: сноска к ставке и пометка о льготе", "льгота" in tt)
+        await pg.select_option("#t-base","eec_tnved"); await pg.wait_for_timeout(300)
+        await pg.click("#tn-S01"); await pg.wait_for_timeout(200)
+        rep("Дерево: раздел → группы, примечания", await pg.locator("#tree details").count()>0)
+        await pg.select_option("#t-base","tws_tnved"); await pg.wait_for_timeout(300); r=await pg.inner_text("#tree")
+        rep("Дерево TWS (синтез уровней)", "ЖИВЫЕ" in r.upper(), r[:60])
+        await pg.select_option("#t-base","us_hts"); await pg.wait_for_timeout(300); rep("Дерево US HTS", (await pg.locator("#tree li").count())>50)
+        # Альта и UK
+        await pg.evaluate("altaPopup('0101291000',true)"); await pg.wait_for_function("!document.querySelector('.m-body').textContent.includes('Запрос')", timeout=60000)
+        a=await pg.inner_text(".m-body"); rep("Альта XML-API (тестовая учётная запись)", "Ввозная пошлина" in a, a[:80].replace("\n"," ")); await pg.click(".modal [data-close]")
+        await pg.evaluate("ukPopup('902710')"); await pg.wait_for_function("!document.querySelector('.m-body').textContent.includes('Запрос')", timeout=60000)
+        u=await pg.inner_text(".m-body"); rep("UK / EU (XI) API", "9027101000" in u and "Северной Ирландии" in u); await pg.click(".modal [data-close]")
+        # Базы: отключение/включение, удаление, загрузка из каталога, обновление, импорт
+        await pg.evaluate("showPage('bases')"); await pg.wait_for_timeout(300)
+        await pg.evaluate("toggleBase('us_hts',false)"); dis=await pg.evaluate("enabledBases().map(b=>b.meta.id)")
+        rep("Отключение базы", "us_hts" not in dis); await pg.evaluate("toggleBase('us_hts',true)")
+        pg.once("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        await pg.evaluate("deleteBase('fns_tnved')"); await pg.wait_for_timeout(800)
+        rep("Удаление базы", not await pg.evaluate("BASES.has('fns_tnved')"))
+        await pg.evaluate("loadCatalog('fns_tnved')"); await pg.wait_for_function("BASES.has('fns_tnved')", timeout=60000); rep("Загрузка базы из каталога", True)
+        await pg.evaluate("reloadBase('tws_tnved')"); await pg.wait_for_timeout(4000); rep("Обновление базы (кнопка «Обновить»)", await pg.evaluate("BASES.get('tws_tnved').nodes.length")==13294)
+        await pg.set_input_files("#b-file", ["/home/claude/dl/t.zip"]); await pg.click("#p-bases button:has-text('Импортировать')"); await pg.wait_for_timeout(6000)
+        rep("Импорт TNVED.ZIP ФНС (разбор в браузере)", await pg.evaluate("BASES.get('fns_tnved').nodes.length")==14394)
+        await pg.set_input_files("#b-file", ["/home/claude/dl/tws.xlsx"]); await pg.click("#p-bases button:has-text('Импортировать')"); await pg.wait_for_timeout(9000)
+        rep("Импорт Excel TWS (SheetJS)", await pg.evaluate("BASES.get('tws_tnved').nodes.length")==13294, await pg.inner_text("#toast"))
+        open("/tmp/custom.csv","w",encoding="utf-8").write("Код;Наименование;Ставка\n8471300000;Ноутбуки тест;0%\n8517130000;Смартфоны тест;0%\n")
+        await pg.set_input_files("#b-file", ["/tmp/custom.csv"]); await pg.click("#p-bases button:has-text('Импортировать')"); await pg.wait_for_selector("#mc-ok", timeout=10000)
+        await pg.fill("#mc-id","custom_test"); await pg.click("#mc-ok"); await pg.wait_for_timeout(1500)
+        rep("Импорт CSV с выбором колонок", await pg.evaluate("BASES.has('custom_test') && BASES.get('custom_test').nodes.length===2"))
+        pg.once("dialog", lambda d: asyncio.ensure_future(d.accept())); await pg.evaluate("deleteBase('custom_test')"); await pg.wait_for_timeout(500)
+        await pg.fill("#b-url","https://raw.githubusercontent.com/datasets/harmonized-system/main/data/harmonized-system.csv"); await pg.click("#p-bases button:has-text('Подключить')"); await pg.wait_for_timeout(6000)
+        rep("Подключение базы по URL (CSV HS с GitHub)", "Подключено" in await pg.inner_text("#toast"), await pg.inner_text("#toast"))
+        await pg.fill("#syn-user","манометр = приборы для измерения давления"); await pg.click("#p-bases button:has-text('Сохранить') >> nth=0"); await pg.wait_for_timeout(300)
+        syn=await pg.evaluate("synonymsFor('манометр цифровой')"); rep("Пользовательский словарь синонимов", syn==["приборы для измерения давления"], syn)
+        # Нейросети: сохранение, проверка, список моделей, системная инструкция, прокси
+        await pg.evaluate("showPage('llm')"); await pg.wait_for_timeout(300)
+        await pg.fill("#lc-ollama [data-k=base]","http://127.0.0.1:11434"); await pg.click("#lc-ollama button:has-text('Проверить соединение')"); await pg.wait_for_timeout(2000)
+        rep("Проверка соединения с нейросетью", "работает" in (await pg.inner_text("#lt-ollama")).lower(), await pg.inner_text("#lt-ollama"))
+        await pg.click("#lc-ollama button:has-text('Список моделей')"); await pg.wait_for_timeout(1500); rep("Список моделей", "qwen3:14b" in await pg.inner_text("#lt-ollama"))
+        await pg.fill("#lc-anthropic [data-k=key]","sk-test-123"); await pg.click("#lc-anthropic button:has-text('Сохранить')")
+        rep("Ключ API: только сессия по умолчанию", await pg.evaluate("!localStorage.getItem('tnved.keys')?.includes('sk-test') && sessionStorage.getItem('tnved.keys').includes('sk-test')"))
+        await pg.click("#lc-anthropic button:has-text('Проверить соединение')"); await pg.wait_for_timeout(5000)
+        rep("Claude API: запрос из браузера доходит (ожидается 401 для тестового ключа)", "401" in await pg.inner_text("#lt-anthropic"), await pg.inner_text("#lt-anthropic"))
+        await pg.fill("#lc-openai [data-k=key]","sk-test-123"); await pg.click("#lc-openai button:has-text('Список моделей')"); await pg.wait_for_timeout(5000)
+        rep("OpenAI API: запрос из браузера доходит (ожидается 401)", "401" in await pg.inner_text("#lt-openai"), await pg.inner_text("#lt-openai"))
+        await pg.fill("#lc-yandex [data-k=key]","test"); await pg.fill("#lc-yandex [data-k=folder]","b1gtest"); await pg.uncheck("#lc-yandex [data-k=useProxy]"); await pg.click("#lc-yandex button:has-text('Проверить соединение')"); await pg.wait_for_function("!document.querySelector('#lt-yandex').textContent.includes('проверка')", timeout=200000)
+        rep("Yandex без прокси: понятная ошибка CORS", "CORS" in await pg.inner_text("#lt-yandex"), await pg.inner_text("#lt-yandex"))
+        await pg.fill("#sys-prompt","ТЕСТ"); await pg.click("button[onclick='saveSysPrompt()']"); 
+        rep("Сохранение системной инструкции", await pg.evaluate("sysPrompt()")=="ТЕСТ"); await pg.click("text=Вернуть по умолчанию"); rep("Сброс системной инструкции", await pg.evaluate("sysPrompt()===DEFAULT_SYS"))
+        # Журнал
+        await pg.evaluate("showPage('history')"); await pg.wait_for_timeout(500); n=await pg.locator("#h-list li.item").count(); rep("Журнал подборов", n>=3, n)
+        async with pg.expect_download() as d: await pg.click("text=Выгрузить CSV")
+        rep("Выгрузка журнала CSV", (await d.value).suggested_filename.endswith(".csv"))
+        async with pg.expect_download() as d: await pg.click("text=Выгрузить JSON")
+        rep("Выгрузка журнала JSON", (await d.value).suggested_filename.endswith(".json"))
+        await pg.click("#h-list a:has-text('Повторить') >> nth=0"); await pg.wait_for_timeout(300); rep("Повтор подбора из журнала", len(await pg.input_value("#f-desc"))>5)
+        await pg.evaluate("showPage('history')"); pg.once("dialog", lambda d: asyncio.ensure_future(d.accept())); await pg.click("text=Очистить журнал"); await pg.wait_for_timeout(800)
+        rep("Очистка журнала", "пуст" in await pg.inner_text("#h-list"))
+        # навигация по хэшу
+        await pg.goto(URL+"#method"); await pg.wait_for_timeout(1500); rep("Открытие вкладки по ссылке #method", await pg.is_visible("#p-method"))
+        real=[e for e in errs if "11434" not in e and "127.0.0.1:9" not in e and "401" not in e and "CORS" not in e and "cloud.yandex" not in e and "ERR_FAILED" not in e and "UNSAFE_PORT" not in e]
+        rep("Ошибки JavaScript в консоли", not real, real[:5])
+        await br.close()
+    json.dump(RES, open("/home/claude/test/full_results.json","w"), ensure_ascii=False, indent=1, default=str)
+    print(f"\nИТОГО: {sum(1 for r in RES if r[1])}/{len(RES)}")
+asyncio.run(main())

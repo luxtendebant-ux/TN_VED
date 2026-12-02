@@ -21,7 +21,7 @@
    "id": "eec_tnved",
    "title": "ТН ВЭД ЕАЭС и ЕТТ ЕАЭС — полный текст (PDF ЕЭК, восстановлен)",
    "version": "2026-11-01",
-   "count": 18304
+   "count": 18306
   },
   {
    "file": "tnved_fns.json",
@@ -38,7 +38,5 @@
    "count": 13294
   }
  ],
- "errors": [
-  "fns: unknown url type: ''"
- ]
+ "errors": []
 }

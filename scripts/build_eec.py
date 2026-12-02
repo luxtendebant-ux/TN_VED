@@ -124,7 +124,7 @@ def split_pre(text, grp):
     sec = sec_name = sec_notes = ""
     t = text
     m = re.search(r"РАЗДЕЛ\s+([IVXL]+)", t)
-    g = re.search(r"ГРУППА\s+%d\b" % int(grp), t)
+    g = re.search(r"ГРУППА\s+0?%d\b" % int(grp), t)
     if m and g and m.start() < g.start():
         sec = m.group(1)
         block = t[m.end():g.start()]
