@@ -45,27 +45,58 @@ def download(pdf_dir):
 
 
 def clean(s):
-    return re.sub(r"\s+", " ", s or "").strip()
+    s = re.sub(r"\s+", " ", s or "").strip()
+    s = re.sub(r"(?<=[A-Za-zА-Я]\d) (?=\))|(?<=[A-Za-z]\d) (?=[A-Z])", "", s)   # химические формулы: «P2 O5 )» → «P2O5)»
+    return s
+
+
+SUP = str.maketrans("0123456789-–", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁻")
 
 
 def group_lines(words, tol=3.0):
+    """Строки по вертикали. Мелкие (над-/подстрочные) фрагменты не образуют своих строк, а
+    присоединяются к ближайшей строке и помечаются: sup=True (выше середины строки) или sub=True."""
+    big = [w for w in words if not w.get("small")]
+    small = [w for w in words if w.get("small")]
     lines, cur, top = [], [], None
-    for w in sorted(words, key=lambda w: (round(w["top"], 1), w["x0"])):
+    for w in sorted(big, key=lambda w: (round(w["top"], 1), w["x0"])):
         if top is None or abs(w["top"] - top) <= tol:
             cur.append(w); top = w["top"] if top is None else top
         else:
-            lines.append(sorted(cur, key=lambda w: w["x0"])); cur, top = [w], w["top"]
-    if cur: lines.append(sorted(cur, key=lambda w: w["x0"]))
-    return lines
+            lines.append(cur); cur, top = [w], w["top"]
+    if cur: lines.append(cur)
+    spans = [(min(w["top"] for w in l), max(w["bottom"] for w in l)) for l in lines]
+    for w in small:
+        c = (w["top"] + w["bottom"]) / 2
+        best = min(range(len(lines)), key=lambda k: abs((spans[k][0] + spans[k][1]) / 2 - c), default=None)
+        if best is None or abs((spans[best][0] + spans[best][1]) / 2 - c) > 9:
+            lines.append([w]); spans.append((w["top"], w["bottom"])); continue
+        mid = (spans[best][0] + spans[best][1]) / 2
+        w["sup"] = c < mid - 0.5
+        lines[best].append(w)
+    return [sorted(l, key=lambda w: w["x0"]) for l in lines]
 
 
 def merge_sup(ln):
-    """Приклеивает помеченные надстрочные фрагменты к предыдущему слову: «5» + «⁽63С)⁾» → «5⁽63С)⁾»."""
+    """Над-/подстрочные фрагменты: ссылки на примечания → «⁽63С)⁾», м2/см3 → м²/см³, степени → 10⁻⁶,
+    химические индексы (H2S, P2O5, B12) → обычные цифры, приклеенные к предыдущему слову."""
     out = []
     for w in ln:
-        if w["text"].startswith("⁽") and out and w["x0"] - out[-1]["x1"] < 2.5:
-            out[-1] = dict(out[-1], text=out[-1]["text"] + w["text"], x1=w["x1"])
-        else: out.append(dict(w))
+        if not w.get("small"):
+            out.append(dict(w)); continue
+        t = w["text"]
+        glue = out and w["x0"] - out[-1]["x1"] < 3.0
+        if t.endswith(")") or re.fullmatch(r"\d{1,3}[СC]", t):
+            t = "⁽" + t + "⁾"
+        elif w.get("sup") and re.fullmatch(r"[-–]?\d{1,2}", t):
+            prev = out[-1]["text"] if out else ""
+            t = t.translate(SUP) if (re.search(r"(м|см|дм|мм|км|10)$", prev) or t.startswith(("-", "–"))) else "⁽" + t + "⁾"
+        elif not w.get("sup") and re.fullmatch(r"\d{1,2}", t):
+            pass   # подстрочный индекс формулы
+        else:
+            t = "⁽" + t + "⁾"
+        if glue: out[-1] = dict(out[-1], text=out[-1]["text"] + t, x1=w["x1"])
+        else: out.append(dict(w, text=t))
     return out
 
 
@@ -77,8 +108,8 @@ def parse_pdf(path):
         words = pg.extract_words(x_tolerance=1.5, y_tolerance=2, extra_attrs=["size"])
         if words:
             sizes = sorted(w["size"] for w in words); base = sizes[len(sizes) // 2]
-            for w in words:   # надстрочные ссылки на примечания (мелкий шрифт) — помечаем
-                if w["size"] < base * 0.8 and not re.fullmatch(r"[–\-]", w["text"]): w["text"] = "⁽" + w["text"] + "⁾"
+            for w in words:   # мелкий шрифт: ссылки на примечания, индексы, степени
+                w["small"] = w["size"] < base * 0.8 and not re.fullmatch(r"[–\-]", w["text"])
         hdr = {w["text"]: w for w in words if w["text"] in ("Наименование", "Доп.", "Ставка")}
         if "Наименование" in hdr and "Ставка" in hdr:
             hb = max(w["bottom"] for w in words if w["text"] in ("Наименование", "Доп.", "Ставка", "изм.", "ВЭД", "США)"))
@@ -103,8 +134,16 @@ def parse_pdf(path):
                 else: rate.append(t)
             name_s = " ".join(name)
             if not (code or name or unit or rate): continue
-            if re.fullmatch(r"\d+", name_s) and not code and not rate and not unit and len(ln) == 1: continue   # номер страницы
-            if code or name_s.startswith(DASH) or not rows:
+            if (re.fullmatch(r"\d+", " ".join(code + name)) and not rate and not unit and len(ln) == 1
+                    and (ln[0]["top"] > pg.height * 0.94 or ln[0]["top"] < pg.height * 0.05)): continue   # номер страницы
+            if not code and re.match(r"^[IVX]+\.\s+[А-ЯЁ]", name_s) and name_s.upper() == name_s:
+                rows.append({"code": "", "name": name_s, "unit": "", "rate": "", "subchapter": True}); continue   # подгруппа («II. КИСЛОТЫ …»)
+            if not code and rows and rows[-1].get("subchapter") and name_s.upper() == name_s and not name_s.startswith(DASH):
+                rows[-1]["name"] += " " + name_s; continue
+            if code and not name and not unit and not rate and rows and re.fullmatch(r"\d{4}", "".join(code)) and len(ln) == 1 \
+                    and re.search(r"(позици[ия]|позиций|группы|подсубпозиции|субпозиции)\s*$", rows[-1]["name"]):
+                rows[-1]["name"] += " " + "".join(code); continue   # перенос номера позиции на новую строку
+            if code or re.match(r"^–\s", name_s) or name_s == DASH or not rows:
                 rows.append({"code": "".join(code), "name": name_s, "unit": " ".join(unit), "rate": " ".join(rate)})
             else:
                 r = rows[-1]
@@ -197,7 +236,9 @@ def build(pdf_dir, out):
         stack, head, cnt = {}, None, 0
         for r in rows:
             sup = lambda x: re.sub(r"(м|см|дм|мм|км)⁽([23])⁾", lambda m: m.group(1) + "²³"[int(m.group(2)) - 2], x)
-            name = sup(clean(r["name"])); code = r["code"]; r["unit"] = sup(clean(r["unit"]))
+            if r.get("subchapter"):
+                groups_meta.setdefault(grp, {}).setdefault("subchapters", []).append(clean(r["name"])); continue
+            name = clean(r["name"]); code = r["code"]; r["unit"] = clean(r["unit"])
             if code and not code.startswith(grp):
                 problems.append(f"{grp}: код {code} вне группы"); continue
             if code and len(code) == 4:
