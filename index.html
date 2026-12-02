@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подбор кодов ТН ВЭД ЕАЭС / HS — классификационный помощник</title>
+<meta name="description" content="Инструмент подбора кодов ТН ВЭД ЕАЭС и HS по описанию товара: локальный поиск по справочникам и анализ нейросетью (Qwen/Ollama, YandexGPT/Alice AI, Claude, OpenAI).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#112e51; --navy2:#1b365d; --navy3:#0b1f38; --blue:#005ea2; --blue-d:#1a4480; --visited:#54278f;
+  --gold:#e5a000; --ink:#1b1b1b; --gray:#565c65; --gray2:#71767a; --line:#dfe1e2; --bg2:#f0f0f0; --bg3:#f7f9fa;
+  --ok:#00a91c; --ok-bg:#ecf3ec; --warn:#ffbe2e; --warn-bg:#faf3d1; --err:#b50909; --err-bg:#f4e3db; --info-bg:#e7f6f8;
+  --serif:"Merriweather",Georgia,"Times New Roman",serif; --sans:"Source Sans 3","Source Sans Pro","Segoe UI",Arial,sans-serif;
+  --mono:"Consolas","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);font-size:17px;line-height:1.5;color:var(--ink);background:#fff}
+a{color:var(--blue)} a:visited{color:var(--visited)} a:hover{color:var(--blue-d)}
+button,input,select,textarea{font-family:inherit;font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+/* верхняя служебная строка */
+.topbar{background:var(--bg2);font-size:13px;color:var(--gray);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;justify-content:space-between;gap:12px;padding-top:4px;padding-bottom:4px;flex-wrap:wrap}
+/* шапка */
+.masthead{background:#fff;border-bottom:1px solid var(--line)}
+.masthead .wrap{display:flex;align-items:center;gap:18px;padding-top:18px;padding-bottom:18px;flex-wrap:wrap}
+.seal{width:64px;height:64px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-weight:700;font-size:20px;border:3px solid var(--gold);flex:none;letter-spacing:.5px}
+.brand small{display:block;text-transform:uppercase;letter-spacing:1.6px;font-size:12px;color:var(--gray);font-weight:600}
+.brand b{display:block;font-family:var(--serif);font-size:26px;color:var(--navy);font-weight:700;line-height:1.2}
+.brand span{display:block;font-size:14px;color:var(--gray)}
+.mast-search{margin-left:auto;display:flex}
+.mast-search input{border:1px solid var(--gray2);border-right:0;padding:8px 10px;width:250px}
+.mast-search button{background:var(--blue);color:#fff;border:0;padding:8px 14px;cursor:pointer;font-weight:600}
+/* навигация */
+nav.main{background:var(--navy);border-bottom:4px solid var(--gold)}
+nav.main .wrap{display:flex;flex-wrap:wrap}
+nav.main a{color:#fff;text-decoration:none;padding:14px 18px;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.6px;cursor:pointer;display:block}
+nav.main a:hover,nav.main a.active{background:var(--navy3)}
+nav.main a.active{box-shadow:inset 0 -4px 0 var(--gold)}
+/* хлебные крошки и заголовок */
+.crumbs{font-size:14px;color:var(--gray);padding:16px 0 0}
+.crumbs a{color:var(--blue)}
+h1.page{font-family:var(--serif);color:var(--navy);font-size:34px;margin:6px 0 4px;font-weight:700}
+.lead{color:var(--gray);margin:0 0 18px;max-width:900px}
+h2{font-family:var(--serif);color:var(--navy);font-size:22px;margin:24px 0 10px}
+h3{font-size:18px;margin:16px 0 8px;color:var(--navy)}
+.layout{display:grid;grid-template-columns:300px 1fr;gap:32px;padding-bottom:40px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.mast-search{margin-left:0}}
+/* боковая панель */
+aside.side{border-top:4px solid var(--navy)}
+.side .blk{border-bottom:1px solid var(--line);padding:14px 0}
+.side .blk h4{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.8px;color:var(--navy)}
+.side label{display:flex;gap:8px;align-items:flex-start;font-size:15px;margin:4px 0;cursor:pointer}
+.side label input{margin-top:4px}
+.side .hint{font-size:13px;color:var(--gray)}
+/* формы */
+.field{margin:0 0 14px}
+.field>label{display:block;font-weight:700;margin-bottom:4px;font-size:15px}
+.field .sub{font-weight:400;color:var(--gray);font-size:13px}
+input[type=text],input[type=password],input[type=url],input[type=date],input[type=number],select,textarea{
+  width:100%;border:1px solid var(--gray2);padding:8px 10px;border-radius:0;background:#fff;color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus{outline:3px solid #2491ff;outline-offset:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:700px){.grid2,.grid3{grid-template-columns:1fr}}
+.btn{display:inline-block;background:var(--blue);color:#fff;border:0;padding:10px 18px;font-weight:700;cursor:pointer;border-radius:0;text-decoration:none;font-size:16px}
+.btn:hover{background:var(--blue-d);color:#fff}
+.btn.sec{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
+.btn.sec:hover{background:var(--bg3);color:var(--blue-d)}
+.btn.small{padding:5px 10px;font-size:14px}
+.btn.danger{background:var(--err)} .btn.danger:hover{background:#8b0a03}
+.btn:disabled{background:#c9c9c9;color:#fff;cursor:not-allowed;box-shadow:none}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+details.more{border:1px solid var(--line);padding:8px 12px;margin:8px 0 14px;background:var(--bg3)}
+details.more summary{cursor:pointer;font-weight:700;color:var(--blue)}
+/* оповещения */
+.alert{border-left:8px solid var(--gray2);background:var(--bg2);padding:10px 14px;margin:10px 0;font-size:15px}
+.alert.info{border-color:#00bde3;background:var(--info-bg)}
+.alert.warn{border-color:var(--warn);background:var(--warn-bg)}
+.alert.err{border-color:var(--err);background:var(--err-bg)}
+.alert.ok{border-color:var(--ok);background:var(--ok-bg)}
+.alert b{display:block}
+/* список в стиле «Recent Actions» */
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.item{border-bottom:1px solid var(--line);padding:14px 0}
+.item .meta{font-size:14px;color:var(--gray);font-weight:600;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.item .title{font-size:19px;margin:3px 0;line-height:1.35}
+.item .title a{font-weight:700;text-decoration:underline;cursor:pointer}
+.item .code{font-family:var(--mono);font-weight:700;color:var(--navy);font-size:19px;margin-right:8px;white-space:nowrap}
+.item .desc{color:var(--ink);font-size:15px}
+.item .ctx{color:var(--gray);font-size:14px;margin-top:2px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:12px;padding:2px 8px;background:var(--bg2);color:var(--gray);border:1px solid var(--line);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+.tag.ok{background:var(--ok-bg);color:#216e1f;border-color:#b6d7b6}
+.tag.warn{background:var(--warn-bg);color:#6b4d00;border-color:#f1d77a}
+.tag.err{background:var(--err-bg);color:var(--err);border-color:#e9b8a9}
+.tag.navy{background:var(--navy);color:#fff;border-color:var(--navy)}
+.score{font-family:var(--mono);font-size:13px;color:var(--gray2)}
+sup.ref{color:var(--blue);cursor:help;font-weight:700;margin-left:1px}
+/* панели */
+.panel{border:1px solid var(--line);border-top:4px solid var(--navy);padding:16px 18px;margin:16px 0;background:#fff}
+.panel.ai{border-top-color:var(--gold)}
+.decision{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
+.decision .big{font-family:var(--mono);font-size:30px;font-weight:700;color:var(--navy)}
+table.t{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+table.t th{background:var(--bg2);text-align:left;padding:7px 9px;border:1px solid var(--line);font-weight:700}
+table.t td{padding:7px 9px;border:1px solid var(--line);vertical-align:top}
+.steps{list-style:none;padding:0;margin:8px 0;font-size:15px}
+.steps li{padding:3px 0 3px 26px;position:relative;color:var(--gray)}
+.steps li:before{content:"○";position:absolute;left:4px;color:var(--gray2)}
+.steps li.run{color:var(--ink);font-weight:600} .steps li.run:before{content:"◔";color:var(--blue)}
+.steps li.done:before{content:"✔";color:var(--ok)} .steps li.fail:before{content:"✖";color:var(--err)}
+.tree ul{list-style:none;margin:0;padding-left:20px;border-left:1px dotted var(--line)}
+.tree>ul{padding-left:0;border:0}
+.tree li{margin:2px 0}
+.tree .node{cursor:pointer;display:flex;gap:8px;padding:3px 4px}
+.tree .node:hover{background:var(--bg3)}
+.tree .node .c{font-family:var(--mono);color:var(--navy);font-weight:700;white-space:nowrap;min-width:120px}
+.tree .note{font-size:14px;color:var(--gray);background:var(--bg3);border-left:3px solid var(--line);padding:6px 10px;margin:4px 0 6px;white-space:pre-wrap}
+.hidden{display:none!important}
+.muted{color:var(--gray)} .small{font-size:14px}
+.kbd{font-family:var(--mono);background:var(--bg2);padding:1px 5px;border:1px solid var(--line);font-size:14px}
+pre.code{background:var(--navy3);color:#e6e6e6;padding:12px;overflow:auto;font-size:13px;white-space:pre-wrap}
+.pager{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.pager button{border:1px solid var(--line);background:#fff;color:var(--blue);padding:4px 10px;cursor:pointer}
+.pager button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--navy);color:#fff;padding:10px 16px;max-width:420px;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:99;display:none}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:90}
+.modal{background:#fff;max-width:760px;width:94%;max-height:90vh;overflow:auto;padding:20px 22px;border-top:6px solid var(--navy)}
+/* подвал */
+footer.foot{background:var(--navy);color:#fff;margin-top:30px}
+footer.foot .wrap{padding-top:26px;padding-bottom:20px;display:grid;grid-template-columns:2fr 1fr 1fr;gap:26px}
+footer.foot a{color:#fff} footer.foot h5{font-family:var(--serif);font-size:16px;margin:0 0 8px}
+footer.foot p,footer.foot li{font-size:14px;color:#dfe3e8} footer.foot ul{list-style:none;padding:0;margin:0}
+.foot2{background:var(--navy3);color:#c5cbd3;font-size:13px}
+.foot2 .wrap{padding-top:10px;padding-bottom:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(max-width:800px){footer.foot .wrap{grid-template-columns:1fr}}
+@media print{nav.main,aside.side,.topbar,.mast-search,footer,.btns,.noprint{display:none!important}.layout{display:block}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><span>Классификационный помощник · рабочий инструмент · не является официальным ресурсом государственного органа</span><span id="tb-status">Справочники: загрузка…</span></div></div>
+<header class="masthead"><div class="wrap">
+  <div class="seal" aria-hidden="true">ТН</div>
+  <div class="brand"><small>Товарная номенклатура · Гармонизированная система</small><b>Подбор кодов ТН ВЭД ЕАЭС / HS</b><span>Поиск по официальным и открытым справочникам · анализ нейросетью · проверка кодов по базе</span></div>
+  <form class="mast-search" onsubmit="event.preventDefault();quickCode(this.q.value)"><input name="q" type="text" placeholder="Код или слово (быстрый поиск)" aria-label="Быстрый поиск"><button>Найти</button></form>
+</div></header>
+<nav class="main"><div class="wrap">
+  <a data-page="classify" class="active">Подбор кода</a>
+  <a data-page="tree">Справочник</a>
+  <a data-page="bases">Базы данных</a>
+  <a data-page="llm">Нейросети</a>
+  <a data-page="history">Журнал</a>
+  <a data-page="method">Методика</a>
+</div></nav>
+
+<main class="wrap">
+<!-- ============================ ПОДБОР КОДА ============================ -->
+<section id="p-classify" class="page">
+  <div class="crumbs"><a data-page="classify">Главная</a> › Подбор кода</div>
+  <h1 class="page">Подбор кода по описанию товара</h1>
+  <p class="lead">Локальный поиск по подключённым справочникам и (по выбору) анализ нейросетью по Основным правилам интерпретации ТН ВЭД. Нейросеть выбирает код только из найденных в базе кандидатов; код, отсутствующий в справочнике, отклоняется автоматически.</p>
+  <div id="env-alerts"></div>
+  <div class="layout">
+    <aside class="side">
+      <div class="blk"><h4>Режим</h4>
+        <label><input type="radio" name="mode" value="local"> Только поиск по справочникам</label>
+        <label><input type="radio" name="mode" value="ai" checked> Поиск + анализ нейросетью</label>
+        <div class="field" style="margin-top:8px"><select id="f-provider" aria-label="Нейросеть"></select></div>
+        <div class="hint" id="prov-hint"></div>
+      </div>
+      <div class="blk"><h4>Целевая номенклатура</h4><select id="f-target"></select>
+        <div class="hint" style="margin-top:6px">ТН ВЭД ЕАЭС — 10 знаков (едина для РФ, РБ, РК, РА, КР).</div></div>
+      <div class="blk"><h4>Базы для поиска</h4><div id="f-bases"></div></div>
+      <div class="blk"><h4>Дата</h4>
+        <input type="date" id="f-date"><div class="hint">Учитываются только позиции, действующие на эту дату (если в базе есть даты действия).</div></div>
+      <div class="blk"><h4>Параметры</h4>
+        <div class="field"><label for="f-max">Кандидатов для нейросети <span class="sub">(лимит контекста)</span></label><input type="number" id="f-max" min="20" max="600" value="150"></div>
+        <label><input type="checkbox" id="f-expand" checked> Повторный поиск, если нейросеть укажет другие товарные позиции</label>
+      </div>
+    </aside>
+    <div>
+      <form id="cls-form" onsubmit="event.preventDefault();runClassify()">
+        <div class="field"><label for="f-desc">Описание товара <span class="sub">— что это, из чего, для чего, как работает</span></label>
+          <textarea id="f-desc" placeholder="Например: Газоанализатор переносной электронный для определения концентрации метана и сероводорода в воздухе рабочей зоны, электрохимические и термокаталитические сенсоры, питание от аккумулятора"></textarea></div>
+        <details class="more"><summary>Дополнительные признаки (повышают точность)</summary>
+          <div class="grid2" style="margin-top:10px">
+            <div class="field"><label for="f-name">Коммерческое наименование / модель</label><input type="text" id="f-name"></div>
+            <div class="field"><label for="f-mat">Материал / состав</label><input type="text" id="f-mat"></div>
+            <div class="field"><label for="f-func">Назначение / функция</label><input type="text" id="f-func"></div>
+            <div class="field"><label for="f-prin">Принцип действия</label><input type="text" id="f-prin"></div>
+            <div class="field"><label for="f-state">Состояние, комплектность, степень обработки</label><input type="text" id="f-state"></div>
+            <div class="field"><label for="f-dir">Направление</label><select id="f-dir"><option value="import">Ввоз (импорт)</option><option value="export">Вывоз (экспорт)</option></select></div>
+          </div>
+        </details>
+        <div class="btns"><button class="btn" id="btn-run">Подобрать код</button><button type="button" class="btn sec" onclick="clearForm()">Очистить</button><span class="muted small" id="run-note"></span></div>
+      </form>
+      <ul class="steps hidden" id="steps"></ul>
+      <div id="ai-out"></div>
+      <div id="res-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ СПРАВОЧНИК ============================ -->
+<section id="p-tree" class="page hidden">
+  <div class="crumbs"><a data-page="classify">Главная</a> › Справочник</div>
+  <h1 class="page">Справочник: дерево кодов</h1>
+  <div class="grid3"><div class="field"><label for="t-base">База</label><select id="t-base"></select></div>
+    <div class="field"><label for="t-q">Перейти к коду / найти</label><input type="text" id="t-q" placeholder="9027, 902710, газо…"></div>
+    <div class="field"><label>&nbsp;</label><label style="font-weight:400"><input type="checkbox" id="t-valid" checked> только действующие на дату подбора</label></div></div>
+  <div id="t-info"></div>
+  <div class="tree" id="tree"></div>
+</section>
+
+<!-- ============================ БАЗЫ ============================ -->
+<section id="p-bases" class="page hidden">
+  <div class="crumbs"><a data-page="classify">Главная</a> › Базы данных</div>
+  <h1 class="page">Базы кодов ТН ВЭД / HS</h1>
+  <p class="lead">Базы хранятся в браузере (IndexedDB). Их можно загрузить из папки <span class="kbd">data/</span> репозитория, импортировать из файла или подключить по URL; любую базу можно отключить или удалить.</p>
+  <h2>Подключённые базы</h2>
+  <div id="b-table"></div>
+  <h2>Добавить базу</h2>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0">Импорт файла</h3>
+      <p class="small muted">Поддерживается: архив ФНС <b>TNVED.ZIP</b> или файлы TNVED1–4.TXT; Excel TWS (<b>TWS_TNVED_*.xlsx</b>); любой XLSX/CSV с колонками «код / наименование» (с выбором колонок); JSON формата <span class="kbd">tnved-base/1</span> (в т.ч. все файлы папки data сразу).</p>
+      <input type="file" id="b-file" multiple accept=".zip,.txt,.json,.xlsx,.xls,.csv">
+      <div class="btns" style="margin-top:10px"><button class="btn" onclick="importFiles(document.getElementById('b-file').files)">Импортировать</button></div></div>
+    <div class="panel"><h3 style="margin-top:0">Подключить по URL</h3>
+      <div class="field"><label for="b-url">Адрес файла (JSON / CSV / XLSX / ZIP)</label><input type="url" id="b-url" placeholder="https://…/data/tnved_fns.json"></div>
+      <label class="small"><input type="checkbox" id="b-useproxy"> через CORS-прокси (настраивается на вкладке «Нейросети»)</label>
+      <div class="btns" style="margin-top:10px"><button class="btn" onclick="importUrl()">Подключить</button></div></div>
+  </div>
+  <h2>Каталог источников</h2>
+  <div id="b-catalog"></div>
+  <h2>Словарь синонимов</h2>
+  <div class="panel"><p class="small muted">Коммерческие названия, отсутствующие в текстах ТН ВЭД, и соответствующие им термины номенклатуры. Формат строки: <span class="kbd">название, название = термины ТН ВЭД</span>. Встроенный словарь дополняется вашими строками.</p>
+    <details class="more"><summary>Встроенный словарь</summary><pre class="code" id="syn-default"></pre></details>
+    <textarea id="syn-user" placeholder="манометр = приборы для измерения давления"></textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn small" onclick="LS.set('tnved.syn',$('#syn-user').value);loadSyn();toast('Сохранено')">Сохранить</button></div></div>
+  <h2>Онлайн-сервисы (запрос по коду)</h2>
+  <div class="panel"><h3 style="margin-top:0">Альта-Софт: XML-API «Такса» (ставки, НДС, акциз, нетарифные меры)</h3>
+    <p class="small muted">Платный доступ. Подпись запроса: secret = md5(«код:логин:md5(пароль)») — по документации wiki.alta.ru. Тестовая учётная запись <span class="kbd">testlogin / testpassword</span> работает только для кодов 0101291000, 0102297100, 1506000000, 2402209000, 5102297100, 0208500000. Пароль хранится только в этом браузере.</p>
+    <div class="grid3"><div class="field"><label for="alta-login">Логин</label><input type="text" id="alta-login" autocomplete="off"></div>
+      <div class="field"><label for="alta-pass">Пароль</label><input type="password" id="alta-pass" autocomplete="off"></div>
+      <div class="field"><label for="alta-country">Страна происхождения (цифр. код)</label><input type="text" id="alta-country" placeholder="276 — Германия (по умолчанию API)"></div></div>
+    <div class="btns"><button class="btn small" onclick="saveAlta()">Сохранить</button><button class="btn small sec" onclick="altaPopup('0101291000',true)">Проверить на тестовом коде</button></div></div>
+  <div class="panel"><h3 style="margin-top:0">UK Trade Tariff API (Великобритания) и XI (Северная Ирландия — номенклатура ЕС)</h3>
+    <p class="small muted">Открытый API, браузерные запросы разрешены (CORS). Используется кнопкой «UK / EU» в результатах для сверки 6-значной субпозиции ГС с национальными 10-значными кодами.</p></div>
+</section>
+
+<!-- ============================ НЕЙРОСЕТИ ============================ -->
+<section id="p-llm" class="page hidden">
+  <div class="crumbs"><a data-page="classify">Главная</a> › Нейросети</div>
+  <h1 class="page">Подключение нейросетей</h1>
+  <div class="alert warn"><b>Ключи API</b>Ключи хранятся только в этом браузере: по умолчанию до закрытия вкладки (sessionStorage); при отметке «Запомнить» — постоянно (localStorage). Страница на GitHub Pages общедоступна, но ключи на сервер не передаются — запросы идут напрямую из браузера к провайдеру (или через ваш прокси). Не вводите ключи на чужих копиях страницы.</div>
+  <div id="llm-cards"></div>
+  <h2>CORS-прокси (для YandexGPT / Alice AI и источников без CORS)</h2>
+  <div class="panel"><p class="small">Проверено 02.12.2026: API Anthropic и OpenAI принимают запросы из браузера; API Yandex AI Studio и сайты ФНС / TWS / USITC — нет (нужен прокси). Готовый скрипт прокси для Cloudflare Workers — <span class="kbd">proxy/cloudflare-worker.js</span> в пакете (со списком разрешённых адресов).</p>
+    <div class="field"><label for="proxy-url">Адрес прокси</label><input type="url" id="proxy-url" placeholder="https://tnved-proxy.<аккаунт>.workers.dev"></div>
+    <div class="btns"><button class="btn small" onclick="saveProxy()">Сохранить</button></div></div>
+  <h2>Системная инструкция для нейросети</h2>
+  <div class="panel"><textarea id="sys-prompt" style="min-height:260px;font-family:var(--mono);font-size:13px"></textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn small" onclick="saveSysPrompt()">Сохранить</button><button class="btn small sec" onclick="resetSysPrompt()">Вернуть по умолчанию</button></div></div>
+</section>
+
+<!-- ============================ ЖУРНАЛ ============================ -->
+<section id="p-history" class="page hidden">
+  <div class="crumbs"><a data-page="classify">Главная</a> › Журнал</div>
+  <h1 class="page">Журнал подборов</h1>
+  <div class="btns"><button class="btn small sec" onclick="exportHistory('csv')">Выгрузить CSV</button><button class="btn small sec" onclick="exportHistory('json')">Выгрузить JSON</button><button class="btn small danger" onclick="clearHistory()">Очистить журнал</button></div>
+  <div id="h-list" style="margin-top:12px"></div>
+</section>
+
+<!-- ============================ МЕТОДИКА ============================ -->
+<section id="p-method" class="page hidden">
+  <div class="crumbs"><a data-page="classify">Главная</a> › Методика</div>
+  <h1 class="page">Методика и ограничения</h1>
+  <div class="panel"><h3 style="margin-top:0">Алгоритм</h3>
+  <ol>
+    <li><b>Анализ описания (нейросеть).</b> Выделение существенных признаков (материал, функция, принцип действия, степень обработки), ключевых слов RU/EN и вероятных товарных позиций (4 знака).</li>
+    <li><b>Поиск по справочникам (локально, в браузере).</b> BM25 с русской морфологией (стеммер Snowball), нечётким сравнением составных слов (триграммы) и поиском по коду; добавляются все действующие подсубпозиции названных товарных позиций.</li>
+    <li><b>Выбор кода (нейросеть).</b> Только из переданного списка кандидатов; обоснование по ОПИ, отклонённые альтернативы, вопросы для уточнения, риски.</li>
+    <li><b>Проверка.</b> Код сверяется с базами: наличие, срок действия на дату, совпадение по источникам. Код вне списка кандидатов или вне справочника отклоняется.</li>
+  </ol>
+  <h3>Основные правила интерпретации (кратко)</h3>
+  <ol class="small">
+    <li>ОПИ 1 — классификация определяется текстами товарных позиций и примечаниями к разделам и группам; названия разделов и групп — только для удобства.</li>
+    <li>ОПИ 2а/2б — некомплектные/незавершённые изделия с основными признаками готового; несобранные изделия; смеси и сочетания материалов.</li>
+    <li>ОПИ 3а/3б/3в — при возможности отнесения к двум и более позициям: более конкретное описание; затем основное свойство; затем последняя по порядку позиция.</li>
+    <li>ОПИ 4 — товары, не подпадающие под 1–3, — по наиболее сходным товарам.</li>
+    <li>ОПИ 5 — футляры, упаковка, поставляемые с товаром.</li>
+    <li>ОПИ 6 — классификация в субпозициях — по их текстам и примечаниям к субпозициям, с применением ОПИ 1–5 на одном уровне.</li>
+  </ol>
+  <p class="small muted">Официальный текст ОПИ и примечаний — на портале ЕЭК (раздел «ТН ВЭД ЕАЭС и ЕТТ ЕАЭС»).</p></div>
+  <div class="panel"><h3 style="margin-top:0">Ограничения (проверено 02.12.2026)</h3>
+  <ul class="small">
+    <li>Результат — справочный проект. Классификацию товара при декларировании осуществляет декларант (ст. 20 ТК ЕАЭС); для юридической определённости — предварительное решение таможенного органа.</li>
+    <li>Файл ФНС (TNVED.ZIP, доступный по прямой ссылке) имеет версию <b>15.09.2023</b>: изменения ТН ВЭД ЕАЭС после этой даты в нём отсутствуют; в файле нет строк-заголовков без кода (уровни «- -» без собственного кода), поэтому контекст подсубпозиций неполный.</li>
+    <li>Основная база — полный текст ТН ВЭД ЕАЭС / ЕТТ, автоматически восстановленный из официальных PDF ЕЭК по группам (все строки, включая заголовки без кода, доп. единицы, ставки, примечания к разделам/группам, примечания к ЕТТ). Сверка 02.12.2026: 13 294 десятизначных кода — полное совпадение с выгрузкой TWS. Возможны единичные ошибки распознавания PDF; юридически значим текст решений Совета ЕЭК.</li>
+    <li>Ставка «на дату» рассчитывается по тексту примечания к ЕТТ (в т. ч. «с даты вступления в силу решения … по …»); тарифные льготы с условиями (целевое назначение и т. п.) требуют проверки условий.</li>
+    <li>Выгрузка TWS — актуальна ежедневно, но неофициальна («как есть»).</li>
+    <li>Тексты Пояснений, классификационные и предварительные решения в базах не содержатся — нейросеть может ссылаться на них только как на «проверить».</li>
+    <li>Поиск по англоязычным базам (HS, США) эффективен в режиме с нейросетью (она формирует ключевые слова на английском).</li>
+  </ul></div>
+  <div class="panel"><h3 style="margin-top:0">Локальная нейросеть (Qwen через Ollama)</h3>
+  <pre class="code">ollama pull qwen3:14b          # или иная модель Qwen из библиотеки Ollama
+# разрешить запросы со страницы (Windows: системная переменная; затем перезапуск Ollama)
+OLLAMA_ORIGINS=https://&lt;логин&gt;.github.io        # для GitHub Pages
+OLLAMA_ORIGINS=*                               # для теста с диска (file://)</pre>
+  <p class="small muted">LM Studio / vLLM / llama.cpp — провайдер «OpenAI-совместимый локальный» (LM Studio: включить CORS в настройках сервера). Браузер может запросить разрешение на доступ страницы к локальной сети — его нужно подтвердить.</p></div>
+</section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <div><h5>Подбор кодов ТН ВЭД ЕАЭС / HS</h5><p>Инструмент подготовки обоснованного проекта классификации. Окончательное решение принимает специалист.</p><p id="foot-ver"></p></div>
+  <div><h5>Официальные источники</h5><ul>
+    <li><a href="https://eec.eaeunion.org/comission/department/catr/ett/" target="_blank" rel="noopener">ЕЭК: ТН ВЭД ЕАЭС и ЕТТ</a></li>
+    <li><a href="https://www.nalog.gov.ru/rn77/program/5961290/" target="_blank" rel="noopener">ФНС: классификатор ТН ВЭД</a></li>
+    <li><a href="https://hts.usitc.gov/" target="_blank" rel="noopener">USITC: HTS</a></li>
+    <li><a href="https://www.trade-tariff.service.gov.uk/" target="_blank" rel="noopener">UK Trade Tariff</a></li></ul></div>
+  <div><h5>Сервисы</h5><ul>
+    <li><a href="https://www.alta.ru/tnved/" target="_blank" rel="noopener">Альта-Софт: ТН ВЭД</a></li>
+    <li><a href="https://www.alta.ru/tik/" target="_blank" rel="noopener">Альта-Софт: подбор по практике</a></li>
+    <li><a href="https://www.tws.by/tws/tnved/download" target="_blank" rel="noopener">TWS: выгрузка Excel</a></li></ul></div>
+</div><div class="foot2"><div class="wrap"><span>© 2026 Вяселев Руслан Равилевич. Все права защищены.</span><span>Данные справочников принадлежат их правообладателям; см. «Базы данных».</span></div></div></footer>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const APP_VERSION = "1.0.0 (02.12.2026)";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const iso2dmy = s => s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(8, 10) + "." + s.slice(5, 7) + "." + s.slice(0, 4) : (s || "");
+const dmy2iso = s => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec((s || "").trim()); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
+function toast(msg, ms = 4000) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
+function download(name, text, type = "text/plain") { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
+const SS = { get(k, d) { try { const v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { } } };
+
+/* ---------------- форматирование кодов ---------------- */
+function fmtCode(c, base) {
+  c = String(c || "");
+  if (c[0] === "S") return "Раздел " + roman(+c.slice(1));
+  if (base && base.country === "US") { if (c.length === 10) return `${c.slice(0, 4)}.${c.slice(4, 6)}.${c.slice(6, 8)}.${c.slice(8)}`; if (c.length === 8) return `${c.slice(0, 4)}.${c.slice(4, 6)}.${c.slice(6)}`; if (c.length === 6) return `${c.slice(0, 4)}.${c.slice(4)}`; return c; }
+  if (c.length === 10) return `${c.slice(0, 4)} ${c.slice(4, 6)} ${c.slice(6, 9)} ${c.slice(9)}`;
+  if (c.length === 6) return `${c.slice(0, 4)} ${c.slice(4)}`;
+  if (c.length === 8) return `${c.slice(0, 4)} ${c.slice(4, 6)} ${c.slice(6)}`;
+  if (c.length === 9) return `${c.slice(0, 4)} ${c.slice(4, 6)} ${c.slice(6)}`;
+  return c;
+}
+function roman(n) { const r = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]; let s = ""; for (const [v, l] of r) while (n >= v) { s += l; n -= v; } return s; }
+const stripDash = s => String(s || "").replace(/^(?:[-–]\s*)+/, "").replace(/:$/, "").trim();
+const dashLevel = s => { const m = /^((?:[-–]\s*)+)/.exec(s || ""); return m ? (m[1].match(/[-–]/g) || []).length : 0; };
+
+/* ---------------- ссылки на примечания к ТН ВЭД / ЕТТ (⁽5)⁾, ⁽128С)⁾) ---------------- */
+function noteText(ref) {
+  ref = String(ref).replace(/C/g, "С").replace(/\)$/, "");
+  for (const b of BASES.values()) { const t = b.meta.ett_notes?.[ref] || b.meta.tnved_notes?.[ref]; if (t) return { ref, t, kind: b.meta.ett_notes?.[ref] ? "ЕТТ" : "ТН ВЭД" }; }
+  return null;
+}
+function refsHTML(s) { return esc(s).replace(/⁽([^⁾]*)⁾/g, (m, r) => { const n = noteText(r); return `<sup class="ref" title="${esc(n ? "Примечание " + n.ref + " к " + n.kind + ": " + n.t : "Примечание " + r)}">${esc(r)}</sup>`; }); }
+function refsPlain(s, full) { return String(s || "").replace(/⁽([^⁾]*)⁾/g, (m, r) => { const n = noteText(r); return n && full ? ` [прим. ${n.ref} к ${n.kind}: ${n.t.slice(0, 170)}]` : ` [прим. ${r.replace(/\)$/, "")}]`; }); }
+function effRate(rate, date) {
+  const m = /⁽(\d+[СC])\)?⁾/.exec(rate || ""); if (!m) return null;
+  const n = noteText(m[1]); if (!n || /утратил/i.test(n.t)) return null;
+  const v = /в размере ([\d,]+)\s*(?:\([^)]*\)\s*)?%/.exec(n.t); if (!v) return null;
+  const ds = [...n.t.matchAll(/(\d{2}\.\d{2}\.\d{4})/g)].map(x => dmy2iso(x[1]));
+  const to = ds.length ? ds[ds.length - 1] : "", from = ds.length > 1 ? ds[0] : "";
+  const active = !((from && date < from) || (to && date > to));
+  return { rate: v[1] + "%", active, ref: n.ref, text: n.t, onlyRF: /Российскую Федерацию/.test(n.t) };
+}
+function rateHTML(rate, date) {
+  if (!rate) return "";
+  const e = effRate(rate, date || $("#f-date")?.value || todayISO());
+  return `пошлина ЕТТ ${refsHTML(rate)}${e ? (e.active ? ` → <b title="${esc(e.text)}">${esc(e.rate)} на дату${e.onlyRF ? " (РФ)" : ""}</b>` : ` <span title="${esc(e.text)}">(льгота ${esc(e.rate)} не действует на дату)</span>`) : ""}`;
+}
+function ratePlain(rate, date) {
+  if (!rate) return ""; const e = effRate(rate, date || todayISO());
+  return refsPlain(rate) + (e && e.active ? ` → ${e.rate} на дату по прим. ${e.ref}${e.onlyRF ? " (для РФ)" : ""}` : "");
+}
+
+/* ---------------- морфология ---------------- */
+const RU_STEM = (() => {
+  const PG = /((ив|ивши|ившись|ыв|ывши|ывшись)|((?<=[ая])(в|вши|вшись)))$/, REF = /(с[яь])$/,
+    ADJ = /(ее|ие|ые|ое|ими|ыми|ей|ий|ый|ой|ем|им|ым|ом|его|ого|ему|ому|их|ых|ую|юю|ая|яя|ою|ею)$/,
+    PART = /((ивш|ывш|ующ)|((?<=[ая])(ем|нн|вш|ющ|щ)))$/,
+    VERB = /((ила|ыла|ена|ейте|уйте|ите|или|ыли|ей|уй|ил|ыл|им|ым|ен|ило|ыло|ено|ят|ует|уют|ит|ыт|ены|ить|ыть|ишь|ую|ю)|((?<=[ая])(ла|на|ете|йте|ли|й|л|ем|н|ло|но|ет|ют|ны|ть|ешь|нно)))$/,
+    NOUN = /(а|ев|ов|ие|ье|е|иями|ями|ами|еи|ии|и|ией|ей|ой|ий|й|иям|ям|ием|ем|ам|ом|о|у|ах|иях|ях|ы|ь|ию|ью|ю|ия|ья|я)$/,
+    DER = /[^аеиоуыэюя][аеиоуыэюя]+[^аеиоуыэюя]+[аеиоуыэюя].*(?<=о)сть?$/;
+  return w => {
+    const m = /^(.*?[аеиоуыэюя])(.*)$/.exec(w); if (!m) return w;
+    const pre = m[1]; let rv = m[2], t = rv.replace(PG, "");
+    if (t === rv) { rv = rv.replace(REF, ""); t = rv.replace(ADJ, ""); if (t !== rv) rv = t.replace(PART, ""); else { t = rv.replace(VERB, ""); rv = t === rv ? rv.replace(NOUN, "") : t; } } else rv = t;
+    rv = rv.replace(/и$/, ""); if (DER.test(rv)) rv = rv.replace(/ость?$/, "");
+    t = rv.replace(/ь$/, ""); if (t !== rv) rv = t; else rv = rv.replace(/ейше?/, "").replace(/нн$/, "н");
+    return pre + rv;
+  };
+})();
+function EN_STEM(w) {
+  if (w.length < 4) return w;
+  w = w.replace(/'s$/, "");
+  if (/ies$/.test(w)) w = w.slice(0, -3) + "y"; else if (/sses$/.test(w)) w = w.slice(0, -2); else if (/[^su]s$/.test(w)) w = w.slice(0, -1);
+  if (w.length > 6) w = w.replace(/(ations?|ment|ness|ing|edly|ed|ers?|ly)$/, "");
+  return w;
+}
+const STOP = new Set(("и или в во на для из с со по не без более менее чем от до к ко при их его ее также том числе прочие прочий прочее прочих а но же как что это этот эти так " +
+  "the of and or for with without to in on by from other others not than its their as at be is are an a nes").split(" "));
+const STOP_STEMS = new Set(["определен", "неопределен", "предназнач", "предназначен", "использ", "используем", "применя", "применяем", "служа", "явля", "котор", "такж", "тип", "вид", "модел", "марк", "товар", "продукц", "шт", "наличи", "основн", "предназначенн"]);
+function tokenize(text) {
+  const out = [];
+  String(text || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, " ").split(" ").forEach(w => {
+    if (!w || STOP.has(w)) return;
+    if (/^\d+$/.test(w)) { if (w.length >= 2) out.push(w); return; }
+    if (w.length < 2) return;
+    const st = /[а-я]/.test(w) ? RU_STEM(w) : EN_STEM(w); if (!STOP_STEMS.has(st)) out.push(st);
+  });
+  return out;
+}
+const trigrams = w => { const s = new Set(), x = ` ${w} `; for (let i = 0; i < x.length - 2; i++) s.add(x.slice(i, i + 3)); return s; };
+function dice(a, b) { let n = 0; for (const t of a) if (b.has(t)) n++; return 2 * n / (a.size + b.size); }
+
+/* ---------------- IndexedDB ---------------- */
+const DB = {
+  db: null,
+  open() { return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { const r = indexedDB.open("tnved-tool", 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("bases", { keyPath: "id" }); d.createObjectStore("history", { keyPath: "id", autoIncrement: true }); }; r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error); }); },
+  async tx(store, mode, fn) { const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction(store, mode), s = t.objectStore(store); const r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); },
+  put(store, v) { return this.tx(store, "readwrite", s => s.put(v)); },
+  del(store, k) { return this.tx(store, "readwrite", s => s.delete(k)); },
+  clear(store) { return this.tx(store, "readwrite", s => s.clear()); },
+  all(store) { return this.tx(store, "readonly", s => s.getAll()); },
+};
+
+/* ---------------- базы в памяти ---------------- */
+const BASES = new Map();   // id -> {meta, nodes[], byCode Map, idx}
+let REG = LS.get("tnved.registry", {});   // id -> {enabled, origin}
+function saveReg() { LS.set("tnved.registry", REG); }
+const isRU = b => b.meta.kind === "tnved";
+
+function normalizeBase(obj) {
+  if (!obj || obj.format !== "tnved-base/1" || !Array.isArray(obj.nodes)) throw new Error("Неверный формат базы (ожидается tnved-base/1)");
+  const nodes = obj.nodes.map(a => Array.isArray(a) ? { c: String(a[0]), n: a[1] || "", f: a[2] || "", t: a[3] || "", p: a[4] || "", path: a[5] || "", r: a[6] || "", u: a[7] || "" } : a);
+  const byCode = new Map();
+  for (const n of nodes) { const cur = byCode.get(n.c); if (!cur || (!n.t && cur.t) || (n.f > cur.f && !!n.t === !!cur.t)) byCode.set(n.c, n); }
+  const meta = Object.assign({}, obj); delete meta.nodes;
+  return { meta, nodes, byCode, idx: null };
+}
+function validOn(n, d) { return (!n.f || n.f <= d) && (!n.t || n.t >= d); }
+function nodeLevel(c) { return c[0] === "S" ? 0 : c.length; }
+
+function buildIndex(base) {
+  const docs = [], post = new Map(); let total = 0;
+  for (const n of base.nodes) {
+    if (n.c[0] === "S" || n.c.length < 4) continue;
+    const own = tokenize(stripDash(n.n)), ctx = tokenize(n.path);
+    const tf = new Map(); own.forEach(t => tf.set(t, (tf.get(t) || 0) + 2)); ctx.forEach(t => tf.set(t, (tf.get(t) || 0) + 1));
+    const len = own.length * 2 + ctx.length; const di = docs.length; docs.push({ n, len }); total += len;
+    for (const [t, f] of tf) { let p = post.get(t); if (!p) post.set(t, p = []); p.push(di, f); }
+  }
+  const vocab = [...post.keys()].filter(t => t.length >= 4 && !/^\d+$/.test(t)).map(t => [t, trigrams(t)]);
+  base.idx = { docs, post, avg: total / Math.max(1, docs.length), vocab };
+  base.idx.byHead = new Map(); docs.forEach(d => { if (d.n.c.length > 4) { const h = d.n.c.slice(0, 4); if (!base.idx.byHead.has(h)) base.idx.byHead.set(h, []); base.idx.byHead.get(h).push(d.n); } });
+  return;
+  base.idx = { docs, post, avg: total / Math.max(1, docs.length), vocab };
+}
+function headName(base, c) { const h = base.byCode.get(c.slice(0, 4)); return h ? h.n : ""; }
+
+function expandTerm(base, t) {
+  const out = [];
+  if (base.idx.post.has(t)) out.push([t, 1]);
+  if (t.length >= 5 && !/^\d+$/.test(t)) {
+    const tg = trigrams(t);
+    for (const [v, vg] of base.idx.vocab) {
+      if (v === t) continue;
+      let w = 0;
+      if (v.length >= 4 && (t.includes(v) || v.includes(t))) w = 0.6;
+      const d = dice(tg, vg); if (d >= 0.55) w = Math.max(w, d * 0.8);
+      if (w) out.push([v, w]);
+    }
+    // составные слова: «газо|анализатор» → «газо» + «…анализатор» (дымоанализатор)
+    for (let k = 4; k <= t.length - 5; k++) {
+      const head = t.slice(0, k), rest = t.slice(k);
+      if (!base.idx.post.has(head)) continue;
+      out.push([head, 0.7]);
+      for (const [v] of base.idx.vocab) if (v !== t && v.length > rest.length && v.endsWith(rest)) out.push([v, 0.85]);
+    }
+    out.sort((a, b) => b[1] - a[1]); out.length = Math.min(out.length, 8);
+  }
+  return out;
+}
+function bm25(base, terms, date) {
+  if (!base.idx) buildIndex(base);
+  const { docs, post, avg } = base.idx, N = docs.length, k1 = 1.2, b = 0.5, sc = new Map();
+  const seen = new Set();
+  for (const [qt, qw] of terms) for (const [t, w] of expandTerm(base, qt)) {
+    const key = qt + ">" + t; if (seen.has(key)) continue; seen.add(key);
+    const p = post.get(t); if (!p) continue; const df = p.length / 2, idf = Math.log(1 + (N - df + .5) / (df + .5));
+    for (let i = 0; i < p.length; i += 2) { const d = docs[p[i]], tf = p[i + 1]; const s = qw * w * idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * d.len / avg)); sc.set(p[i], (sc.get(p[i]) || 0) + s); }
+  }
+  const res = [];
+  for (const [di, s] of sc) { const n = docs[di].n; if (date && !validOn(n, date)) continue; res.push({ n, s }); }
+  return res.sort((a, b) => b.s - a.s);
+}
+
+/* ---------------- словарь: коммерческие названия → термины ТН ВЭД ---------------- */
+const DEFAULT_SYN = `футболка, футболки = фуфайки, майки трикотажные
+ноутбук, компьютер, планшет, сервер = машины вычислительные
+смартфон, мобильный телефон = телефонные аппараты сотовой связи
+роутер, маршрутизатор, коммутатор = аппаратура для приема, преобразования и передачи данных
+кабель = провода изолированные, кабели
+автомобиль, легковой автомобиль = моторные транспортные средства для перевозки людей
+грузовик = моторные транспортные средства для перевозки грузов
+телевизор = аппаратура приемная для телевизионной связи, мониторы
+кроссовки = обувь спортивная
+саморез, шуруп = винты
+лекарство, препарат = лекарственные средства
+электродвигатель, мотор = двигатели электрические
+светодиодная лампа = лампы светодиодные
+запчасть, запчасти, комплектующие = части
+газоанализатор = газо- или дымоанализаторы
+дрон, беспилотник, квадрокоптер, мультикоптер = летательные аппараты беспилотные
+кресло, стул, диван = мебель для сидения
+самокат электрический, электросамокат = транспортные средства с электродвигателем
+видеокамера, камера видеонаблюдения = камеры телевизионные
+ПВХ = поливинилхлорид
+спецодежда = одежда
+термос = сосуды вакуумные`;
+let SYN = [];
+function loadSyn() {
+  SYN = (DEFAULT_SYN + "\n" + LS.get("tnved.syn", "")).split("\n").map(l => l.split("=")).filter(x => x.length === 2)
+    .map(([a, b]) => [a.split(",").map(w => tokenize(w).join(" ")).filter(Boolean), b.trim()]);
+}
+function synonymsFor(text) {
+  const q = " " + tokenize(text).join(" ") + " ", out = [];
+  for (const [keys, val] of SYN) if (keys.some(k => q.includes(" " + k + " "))) out.push(val);
+  return out;
+}
+
+/* ---------------- поиск кандидатов ---------------- */
+function enabledBases(filterIds) { return [...BASES.values()].filter(b => REG[b.meta.id]?.enabled !== false && (!filterIds || filterIds.includes(b.meta.id))); }
+function leafDigits(b) { return b.meta.digits || 10; }
+function isLeaf(b, n) { return n.c.length === leafDigits(b); }
+
+function retrieve({ text, kwRU = [], kwEN = [], headings = [], date, baseIds, target, limit = 150 }) {
+  const bases = enabledBases(baseIds);
+  const qTerms = new Map();
+  const add = (s, w) => tokenize(s).forEach(t => qTerms.set(t, Math.max(qTerms.get(t) || 0, w)));
+  add(text, 1);
+  const first = tokenize(String(text).split(/[,.;(\n]/)[0]).slice(0, 2); first.forEach(t => qTerms.set(t, Math.max(qTerms.get(t) || 0, 2)));   // родовое наименование — в начале описания
+  kwRU.forEach(k => add(k, 1.5)); kwEN.forEach(k => add(k, 1.5)); synonymsFor(text).forEach(k => add(k, 1.8));
+  const codeQ = (/^\s*\d[\d\s.]{3,}\s*$/.test(String(text)) ? [String(text).replace(/\D/g, "")] : []).concat(headings.map(h => String(h).replace(/\D/g, "")).filter(Boolean));
+  const pinned = new Set(headings.map(h => String(h).replace(/\D/g, "").slice(0, 4)));
+  const ru = new Map(), hs = [], H = new Map(), raw = [];
+  // 1) сырые оценки и оценки товарных позиций (4 знака) — общий «приор» для подсубпозиций
+  for (const b of bases) {
+    const hits = bm25(b, [...qTerms], date); raw.push([b, hits]);
+    const hmax = Math.max(1e-9, ...hits.filter(h => h.n.c.length === 4).map(h => h.s));
+    const key = isRU(b) ? "ru" : b.meta.id;
+    hits.forEach(h => { if (h.n.c.length === 4) { const k = key + ":" + h.n.c; H.set(k, Math.max(H.get(k) || 0, h.s / hmax)); } });
+  }
+  const topHeads = key => [...H.entries()].filter(([k]) => k.startsWith(key + ":")).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k.split(":")[1]);
+  for (const [b, hits] of raw) {
+    const key = isRU(b) ? "ru" : b.meta.id, leafHits = hits.filter(h => h.n.c.length > 4), lmax = Math.max(1e-9, ...leafHits.map(h => h.s));
+    const put = (n, s, why) => {
+      if (isRU(b)) {
+        if (n.c.length !== 10 && n.c.length !== 4) return;
+        let r = ru.get(n.c); if (!r) ru.set(n.c, r = { code: n.c, score: 0, src: {}, why: new Set() });
+        r.score = Math.max(r.score, s); r.src[b.meta.id] = n; r.why.add(why);
+      } else hs.push({ code: n.c, score: s, base: b, n, why: new Set([why]) });
+    };
+    const hp = c => H.get(key + ":" + c.slice(0, 4)) || 0;
+    leafHits.slice(0, 600).forEach(h => put(h.n, 0.5 * h.s / lmax + 0.5 * hp(h.n.c) + (pinned.has(h.n.c.slice(0, 4)) ? 0.15 : 0), "текст"));
+    hits.filter(h => h.n.c.length === 4).slice(0, 20).forEach(h => put(h.n, 0.9 * hp(h.n.c), "позиция"));
+    // все действующие подсубпозиции наиболее вероятных позиций и позиций, названных нейросетью / кодом
+    const heads = new Set([...topHeads(key).slice(0, 3), ...codeQ.map(c => c.slice(0, 4))]);
+    if (!b.idx) buildIndex(b);
+    for (const h of heads) for (const n of b.idx.byHead.get(h) || []) {
+      if (date && !validOn(n, date)) continue;
+      if (!isLeaf(b, n)) continue;
+      const cq = codeQ.find(c => n.c.startsWith(c));
+      put(n, 0.5 * hp(n.c) + (cq ? 0.35 : 0.05), cq ? "позиция " + cq.slice(0, 4) : "в позиции " + h);
+    }
+  }
+  const ruList = [...ru.values()].sort((a, b) => b.score - a.score);
+  hs.sort((a, b) => b.score - a.score);
+  const seen = new Set(), hsList = [];
+  for (const h of hs) { const k = h.base.meta.id + h.code; if (seen.has(k)) continue; seen.add(k); hsList.push(h); }
+  return { ru: ruList.slice(0, Math.max(limit, 60)), hs: hsList.slice(0, 120) };
+}
+
+/* контекст кода для показа и для нейросети */
+function ruContext(code) {
+  const parts = { names: [], path: "", head: "", group: "", hs6: "", rate: "", unit: "", tws: "", srcs: [], from: "", to: "" };
+  const rank = b => b.meta.id.startsWith("eec") ? 0 : b.meta.id.startsWith("fns") ? 1 : b.meta.id.startsWith("tws") ? 3 : 2;
+  for (const b of enabledBases().sort((x, y) => rank(x) - rank(y))) {
+    if (isRU(b)) {
+      const n = b.byCode.get(code); if (!n) continue;
+      parts.srcs.push(b.meta.id);
+      if (!parts.head) { const h = b.byCode.get(code.slice(0, 4)); if (h) parts.head = h.n; }
+      if (!parts.group) { const g = b.byCode.get(code.slice(0, 2)); if (g) parts.group = g.n; }
+      if (n.path && !parts.path) parts.path = n.path;
+      if (n.r && !parts.rate) parts.rate = n.r; if (n.u && !parts.unit) parts.unit = n.u;
+      if (b.meta.id.startsWith("tws")) parts.tws = n.n; else parts.names.push(n.n);
+      if (n.f && (!parts.from || n.f > parts.from)) parts.from = n.f; if (n.t) parts.to = n.t;
+    } else if (b.meta.digits === 6 && !parts.hs6) { const h6 = b.byCode.get(code.slice(0, 6)); if (h6) parts.hs6 = h6.n; }
+  }
+  return parts;
+}
+function ruLine(code) {
+  const c = ruContext(code), own = c.names[0] ? stripDash(c.names[0]) : "";
+  const cut = (x, n) => x.length > n ? x.slice(0, n) + "…" : x, cutL = (x, n) => x.length > n ? "…" + x.slice(-n) : x;
+  const segs = [cut(c.head, 160), c.hs6 ? "[ГС " + code.slice(0, 6) + ": " + cut(c.hs6, 120) + "]" : "", cutL(c.path, 300), refsPlain(own, true), c.tws && c.tws !== own && !c.srcs.includes("eec_tnved") ? "(" + c.tws + ")" : ""].filter(Boolean);
+  return segs.join(" › ").replace(/\s+/g, " ") + (c.rate ? " | пошлина: " + ratePlain(c.rate, $("#f-date")?.value || todayISO()) : "") + (c.unit && c.unit !== "–" ? " | доп. ед.: " + c.unit : "");
+}
+
+/* ---------------- нейросети ---------------- */
+const PROVIDERS = {
+  ollama: { title: "Локальная: Ollama (Qwen и др.)", type: "ollama", base: "http://localhost:11434", model: "qwen3:14b", key: false, note: "Требуется OLLAMA_ORIGINS (см. «Методика»)." },
+  lmstudio: { title: "Локальная: OpenAI-совместимый сервер (LM Studio, vLLM, llama.cpp)", type: "openai", base: "http://localhost:1234/v1", model: "", key: false, note: "LM Studio: включить CORS." },
+  yandex: { title: "Yandex AI Studio: Alice AI LLM / YandexGPT", type: "openai", base: "https://llm.api.cloud.yandex.net/v1", model: "gpt://{folder}/aliceai-llm", key: true, folder: true, proxy: true, note: "Авторизация «Api-Key», заголовок OpenAI-Project = ID каталога. Браузерные запросы требуют прокси. Модель YandexGPT: gpt://{folder}/yandexgpt/latest." },
+  anthropic: { title: "Anthropic Claude", type: "anthropic", base: "https://api.anthropic.com", model: "claude-sonnet-5-5", notemp: true, key: true, note: "Модели: claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5." },
+  openai: { title: "OpenAI (ChatGPT / Codex-модели)", type: "openai", base: "https://api.openai.com/v1", model: "", key: true, note: "Модель — выберите кнопкой «Список моделей». Температура для части моделей не поддерживается — оставьте пустой." },
+  custom: { title: "Другой OpenAI-совместимый API", type: "openai", base: "", model: "", key: true, note: "OpenRouter, DeepSeek и др." },
+};
+let LLM = Object.assign({}, LS.get("tnved.llm", {}));
+let KEYS = Object.assign({}, LS.get("tnved.keys", {}), SS.get("tnved.keys", {}));
+function pcfg(id) { return Object.assign({ base: PROVIDERS[id].base, model: PROVIDERS[id].model, temperature: (id === "openai" || PROVIDERS[id].notemp) ? "" : "0.1", numctx: "16384", folder: "", useProxy: !!PROVIDERS[id].proxy, remember: false }, LLM[id] || {}); }
+function proxied(url, use) { const p = LS.get("tnved.proxy", ""); return use && p ? p.replace(/\/$/, "") + "/?url=" + encodeURIComponent(url) : url; }
+
+async function llmCall(id, system, user, { json = true } = {}) {
+  const P = PROVIDERS[id], c = pcfg(id), key = KEYS[id] || "", T = c.temperature === "" ? undefined : +c.temperature;
+  const model = (c.model || "").replace("{folder}", c.folder);
+  if (!model) throw new Error("Не указана модель для «" + P.title + "»");
+  if (P.key && !key) throw new Error("Не указан ключ API для «" + P.title + "»");
+  let url, headers = { "Content-Type": "application/json" }, body;
+  const msgs = [{ role: "system", content: system }, { role: "user", content: user }];
+  if (P.type === "ollama") {
+    url = c.base.replace(/\/$/, "") + "/api/chat";
+    body = { model, messages: msgs, stream: false, options: { num_ctx: +c.numctx || 16384 } }; if (T !== undefined) body.options.temperature = T; if (json) body.format = "json";
+  } else if (P.type === "anthropic") {
+    url = c.base.replace(/\/$/, "") + "/v1/messages";
+    headers["x-api-key"] = key; headers["anthropic-version"] = "2023-06-01"; headers["anthropic-dangerous-direct-browser-access"] = "true";
+    body = { model, max_tokens: 4096, system, messages: [{ role: "user", content: user }] }; if (T !== undefined) body.temperature = T;
+  } else {
+    url = c.base.replace(/\/$/, "") + "/chat/completions";
+    if (id === "yandex") { headers["Authorization"] = "Api-Key " + key; if (c.folder) headers["OpenAI-Project"] = c.folder; }
+    else if (key) headers["Authorization"] = "Bearer " + key;
+    body = { model, messages: msgs }; if (T !== undefined) body.temperature = T;
+    if (json && id === "openai") body.response_format = { type: "json_object" };
+  }
+  let r;
+  try { r = await fetch(proxied(url, c.useProxy), { method: "POST", headers, body: JSON.stringify(body) }); }
+  catch (e) { throw new Error("Сетевая ошибка/CORS при обращении к " + url + ". " + (P.type === "ollama" ? "Проверьте, что Ollama запущена и задана OLLAMA_ORIGINS." : "Проверьте адрес или включите прокси.")); }
+  const txt = await r.text();
+  if (!r.ok) throw new Error("HTTP " + r.status + ": " + txt.slice(0, 400));
+  const d = JSON.parse(txt);
+  if (P.type === "ollama") return d.message?.content || "";
+  if (P.type === "anthropic") return (d.content || []).filter(x => x.type === "text").map(x => x.text).join("\n");
+  return d.choices?.[0]?.message?.content || "";
+}
+async function llmModels(id) {
+  const P = PROVIDERS[id], c = pcfg(id), key = KEYS[id] || "";
+  let url, headers = {};
+  if (P.type === "ollama") url = c.base.replace(/\/$/, "") + "/api/tags";
+  else if (P.type === "anthropic") { url = c.base.replace(/\/$/, "") + "/v1/models"; Object.assign(headers, { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }); }
+  else { url = c.base.replace(/\/$/, "") + "/models"; if (id === "yandex") { headers.Authorization = "Api-Key " + key; if (c.folder) headers["OpenAI-Project"] = c.folder; } else if (key) headers.Authorization = "Bearer " + key; }
+  const r = await fetch(proxied(url, c.useProxy), { headers }); const t = await r.text(); if (!r.ok) throw new Error("HTTP " + r.status + ": " + t.slice(0, 300));
+  const d = JSON.parse(t);
+  return P.type === "ollama" ? (d.models || []).map(m => m.name) : (d.data || []).map(m => m.id);
+}
+function parseJSON(s) {
+  s = String(s || "").replace(/```(?:json)?/g, "");
+  s = s.replace(/<think>[\s\S]*?<\/think>/g, "");
+  const i = s.indexOf("{"), j = s.lastIndexOf("}");
+  if (i < 0 || j < i) throw new Error("Ответ нейросети не содержит JSON");
+  return JSON.parse(s.slice(i, j + 1));
+}
+
+const DEFAULT_SYS = `Ты — эксперт по таможенной классификации товаров по единой Товарной номенклатуре внешнеэкономической деятельности ЕАЭС (ТН ВЭД ЕАЭС) и Гармонизированной системе (ГС/HS) с многолетней практикой.
+Принципы работы:
+1. Классифицируй строго по Основным правилам интерпретации (ОПИ 1–6): сначала тексты товарных позиций и примечания к разделам/группам, затем ОПИ 2–5 при необходимости, на уровне субпозиций — ОПИ 6.
+2. Не выдумывай коды. На этапе выбора используй ТОЛЬКО коды из переданного списка кандидатов. Если ни один не подходит — оставь поле кода пустым и укажи, какие товарные позиции (4 знака) нужно проверить.
+3. Явно отделяй установленные из описания факты от допущений. Если для выбора не хватает признаков — сформулируй конкретные вопросы.
+4. Учитывай исключения из примечаний (например, части и принадлежности, комплекты, многофункциональные машины — примечания к разделу XVI, группам 84, 85, 90).
+5. Пиши кратко, профессионально, по-русски. Ответ — только JSON указанной структуры, без пояснений вне JSON.`;
+const sysPrompt = () => LS.get("tnved.sys", DEFAULT_SYS);
+
+function describeForm(f) {
+  return [f.desc && "Описание: " + f.desc, f.name && "Наименование/модель: " + f.name, f.mat && "Материал/состав: " + f.mat, f.func && "Назначение/функция: " + f.func, f.prin && "Принцип действия: " + f.prin, f.state && "Состояние/комплектность: " + f.state, "Направление: " + (f.dir === "export" ? "вывоз" : "ввоз")].filter(Boolean).join("\n");
+}
+function promptStage1(f, targetTitle) {
+  return `Товар:\n${describeForm(f)}\n\nЦелевая номенклатура: ${targetTitle}.\nЗадача: проанализируй товар и верни JSON:
+{"summary":"кратко, что это за товар (1–2 предложения)",
+ "features":{"material":"","function":"","principle":"","state":""},
+ "keywords_ru":["5–12 ключевых слов/терминов из текстов ТН ВЭД, включая родовые названия"],
+ "keywords_en":["5–12 терминов из текстов HS на английском"],
+ "headings":[{"code":"4 цифры","reason":"почему"}],
+ "missing":["каких сведений не хватает для точной классификации"]}
+В "headings" укажи 2–6 наиболее вероятных товарных позиций, включая конкурирующие.`;
+}
+function promptStage2(f, cands, targetTitle) {
+  return `Товар:\n${describeForm(f)}\n\nЦелевая номенклатура: ${targetTitle}.\nКандидаты из справочника (код | контекст: товарная позиция › [субпозиция ГС] › путь › наименование | ставка):\n${cands.join("\n")}\n
+Выбери ОДИН код из списка. Верни JSON:
+{"code":"код из списка или пустая строка",
+ "confidence":"высокая|средняя|низкая",
+ "opi":["применённые ОПИ, напр. ОПИ 1, ОПИ 6"],
+ "path":["Раздел …","Группа …","Товарная позиция …","Субпозиция …"],
+ "rationale":"обоснование 3–8 предложений: почему именно эта позиция и субпозиция, какие примечания учтены",
+ "alternatives":[{"code":"код из списка","why_not":"почему отклонён"}],
+ "questions":["уточняющие вопросы, ответы на которые могут изменить код"],
+ "risks":["риски классификации: спорные признаки, возможная позиция таможни"],
+ "check":["что сверить: примечания к группе, Пояснения, решения по классификации"],
+ "expand_headings":["4-значные позиции, которые нужно добавить, если подходящего кода нет"]}`;
+}
+
+/* ---------------- классификация ---------------- */
+function readForm() {
+  return { desc: $("#f-desc").value.trim(), name: $("#f-name").value.trim(), mat: $("#f-mat").value.trim(), func: $("#f-func").value.trim(), prin: $("#f-prin").value.trim(), state: $("#f-state").value.trim(), dir: $("#f-dir").value,
+    date: $("#f-date").value || todayISO(), mode: $("input[name=mode]:checked").value, provider: $("#f-provider").value, target: $("#f-target").value,
+    bases: $$("#f-bases input:checked").map(i => i.value), max: Math.max(20, Math.min(600, +$("#f-max").value || 150)), expand: $("#f-expand").checked };
+}
+function clearForm() { ["#f-desc", "#f-name", "#f-mat", "#f-func", "#f-prin", "#f-state"].forEach(s => $(s).value = ""); $("#ai-out").innerHTML = ""; $("#res-out").innerHTML = ""; $("#steps").classList.add("hidden"); }
+function steps(list) { const ul = $("#steps"); ul.classList.remove("hidden"); ul.innerHTML = list.map((s, i) => `<li id="st${i}">${esc(s)}</li>`).join(""); }
+function step(i, cls, extra) { const li = $("#st" + i); if (!li) return; li.className = cls; if (extra) li.innerHTML = esc(li.textContent.split(" — ")[0]) + " — " + esc(extra); }
+
+function targetInfo(t) {
+  if (t === "ru") return { ru: true, title: "ТН ВЭД ЕАЭС (10 знаков)" };
+  const b = BASES.get(t); return b ? { ru: false, base: b, title: b.meta.title } : { ru: true, title: "ТН ВЭД ЕАЭС (10 знаков)" };
+}
+
+let LAST = null;
+async function runClassify() {
+  const f = readForm();
+  const fullText = [f.desc, f.name, f.mat, f.func, f.prin, f.state].join(" ");
+  if (!fullText.trim()) { toast("Введите описание товара"); return; }
+  if (!enabledBases(f.bases).length) { toast("Нет подключённых баз — загрузите их на вкладке «Базы данных»"); return; }
+  const tgt = targetInfo(f.target), useAI = f.mode === "ai";
+  $("#btn-run").disabled = true; $("#ai-out").innerHTML = ""; $("#res-out").innerHTML = "";
+  steps(useAI ? ["Анализ описания нейросетью", "Поиск кандидатов в справочниках", "Выбор кода нейросетью по ОПИ", "Проверка кода по базам"] : ["Поиск кандидатов в справочниках"]);
+  const rec = { ts: new Date().toISOString(), form: f, target: tgt.title, provider: useAI ? f.provider : "", model: useAI ? pcfg(f.provider).model.replace("{folder}", pcfg(f.provider).folder) : "", bases: enabledBases(f.bases).map(b => b.meta.id + "@" + b.meta.version) };
+  try {
+    let s1 = null, si = 0;
+    if (useAI) {
+      step(0, "run");
+      try { s1 = parseJSON(await llmCall(f.provider, sysPrompt(), promptStage1(f, tgt.title))); step(0, "done", (s1.headings || []).map(h => h.code).join(", ")); }
+      catch (e) { step(0, "fail", e.message); [2, 3].forEach(i => step(i, "fail", "пропущено")); renderAlert("#ai-out", "err", "Нейросеть недоступна", e.message + " Показаны результаты локального поиска."); s1 = null; }
+      si = 1;
+    }
+    step(si, "run");
+    const headings = (s1?.headings || []).map(h => String(h.code || "").replace(/\D/g, "").slice(0, 4)).filter(h => h.length === 4);
+    let R = retrieve({ text: fullText, kwRU: s1?.keywords_ru || [], kwEN: s1?.keywords_en || [], headings, date: f.date, baseIds: f.bases, target: f.target, limit: f.max });
+    step(si, "done", `ТН ВЭД: ${R.ru.length}, HS/др.: ${R.hs.length}`);
+    renderResults(R, f, s1);
+    rec.s1 = s1; rec.top = (tgt.ru ? R.ru : R.hs).slice(0, 10).map(x => x.code);
+    if (useAI && s1) {
+      step(2, "run");
+      let cands = buildCandidates(R, tgt, f), d2;
+      if (!cands.length) throw new Error("Нет кандидатов для выбора — уточните описание или подключите базы.");
+      d2 = parseJSON(await llmCall(f.provider, sysPrompt(), promptStage2(f, cands.map(c => c.line), tgt.title)));
+      const exp = (d2.expand_headings || []).map(h => String(h).replace(/\D/g, "").slice(0, 4)).filter(h => h.length === 4 && !headings.includes(h));
+      if ((!d2.code || !cands.some(c => c.code === norm(d2.code))) && f.expand && exp.length) {
+        step(2, "run", "повторный поиск по позициям " + exp.join(", "));
+        R = retrieve({ text: fullText, kwRU: s1.keywords_ru || [], kwEN: s1.keywords_en || [], headings: headings.concat(exp), date: f.date, baseIds: f.bases, target: f.target, limit: f.max });
+        cands = buildCandidates(R, tgt, f, exp);
+        d2 = parseJSON(await llmCall(f.provider, sysPrompt(), promptStage2(f, cands.map(c => c.line), tgt.title)));
+        renderResults(R, f, s1);
+      }
+      step(2, "done", d2.code ? fmtCode(norm(d2.code)) : "код не выбран");
+      step(3, "run");
+      const v = verify(d2, cands, tgt, f.date);
+      step(3, v.ok ? "done" : "fail", v.summary);
+      renderAI(d2, v, s1, f, tgt);
+      rec.decision = { code: norm(d2.code), confidence: d2.confidence, ok: v.ok, verify: v.summary, rationale: d2.rationale, alternatives: d2.alternatives, questions: d2.questions, risks: d2.risks };
+    }
+    await DB.put("history", rec);
+    LAST = rec;
+  } catch (e) { renderAlert("#ai-out", "err", "Ошибка", e.message); console.error(e); }
+  finally { $("#btn-run").disabled = false; }
+}
+const norm = c => String(c || "").replace(/\D/g, "");
+function buildCandidates(R, tgt, f, priority = []) {
+  let list;
+  if (tgt.ru) {
+    const leaves = R.ru.filter(r => r.code.length === 10);
+    const pri = leaves.filter(r => priority.some(p => r.code.startsWith(p)));
+    list = [...new Set([...pri, ...leaves])].slice(0, f.max).map(r => ({ code: r.code, line: r.code + " | " + ruLine(r.code) }));
+  } else {
+    const b = tgt.base;
+    list = R.hs.filter(h => h.base === b && isLeaf(b, h.n)).slice(0, f.max).map(h => ({ code: h.code, line: h.code + " | " + [headName(b, h.code), h.n.path, h.n.n].filter(Boolean).join(" › ").slice(0, 500) + (h.n.r ? " | " + h.n.r : "") }));
+  }
+  return list;
+}
+function verify(d, cands, tgt, date) {
+  const code = norm(d.code), out = { ok: false, code, checks: [], summary: "" };
+  if (!code) { out.summary = "нейросеть не выбрала код"; out.checks.push(["err", "Код не выбран — требуется уточнение описания"]); return out; }
+  const inC = cands.some(c => c.code === code);
+  out.checks.push([inC ? "ok" : "err", inC ? "Код из списка кандидатов" : "Код отсутствует в списке кандидатов — ОТКЛОНЁН"]);
+  if (tgt.ru) {
+    let found = 0, valid = 0;
+    for (const b of enabledBases()) if (isRU(b)) {
+      const n = b.byCode.get(code);
+      if (n) { found++; const ok = validOn(n, date); if (ok) valid++; out.checks.push([ok ? "ok" : "warn", `${b.meta.id}: ${ok ? "действует" : "не действует"} на ${iso2dmy(date)}${n.f ? " (с " + iso2dmy(n.f) + ")" : ""}${n.t ? " по " + iso2dmy(n.t) : ""} · версия базы ${iso2dmy(b.meta.version) || b.meta.version}`]); }
+      else out.checks.push(["warn", `${b.meta.id}: код отсутствует (версия базы ${iso2dmy(b.meta.version) || b.meta.version})`]);
+    }
+    out.ok = inC && valid > 0;
+    out.summary = out.ok ? `подтверждён в ${valid} баз(ах)` : (found ? "есть в базе, но не действует на дату" : "не найден в базах");
+  } else {
+    const n = tgt.base.byCode.get(code); out.ok = inC && !!n; out.summary = out.ok ? "найден в " + tgt.base.meta.id : "не найден"; out.checks.push([n ? "ok" : "err", n ? "Найден в базе " + tgt.base.meta.id : "Отсутствует в базе"]);
+  }
+  return out;
+}
+
+/* ---------------- отрисовка ---------------- */
+function renderAlert(sel, cls, title, text) { $(sel).insertAdjacentHTML("beforeend", `<div class="alert ${cls}"><b>${esc(title)}</b>${esc(text)}</div>`); }
+function linksFor(code, ru = true, baseId = "") {
+  const c = norm(code), out = [];
+  if (ru && c.length === 10) { out.push(`<a href="https://www.alta.ru/tnved/code/${c}/" target="_blank" rel="noopener">Альта</a>`); out.push(`<a onclick="altaPopup('${c}')">Такса (API)</a>`); }
+  if (c.length >= 6) out.push(`<a onclick="ukPopup('${c.slice(0, 6)}')">UK / EU</a>`);
+  out.push(`<a onclick="openTree('${c.slice(0, 4)}','${c}','${baseId}')">Дерево</a>`);
+  return out.join(" · ");
+}
+function renderResults(R, f, s1) {
+  const box = $("#res-out"); let h = "";
+  if (s1) h += `<div class="panel"><h3 style="margin-top:0">Анализ описания</h3><p>${esc(s1.summary || "")}</p>
+    ${s1.headings?.length ? `<table class="t"><tr><th style="width:110px">Позиция</th><th>Почему</th></tr>${s1.headings.map(x => `<tr><td><span class="code">${esc(x.code)}</span></td><td>${esc(x.reason)}</td></tr>`).join("")}</table>` : ""}
+    ${s1.missing?.length ? `<p class="small"><b>Не хватает сведений:</b> ${esc(s1.missing.join("; "))}</p>` : ""}</div>`;
+  h += `<h2>Кандидаты: ТН ВЭД ЕАЭС <span class="muted small">(${R.ru.length})</span></h2>`;
+  if (!R.ru.length) h += `<div class="alert info">Совпадений в базах ТН ВЭД не найдено${enabledBases(f.bases).some(isRU) ? "" : " — базы ТН ВЭД не подключены"}.</div>`;
+  h += `<ul class="list" id="ru-list"></ul><div class="pager" id="ru-pager"></div>`;
+  if (R.hs.length) h += `<h2>HS / другие страны <span class="muted small">(${R.hs.length})</span></h2><ul class="list">${R.hs.slice(0, 12).map(x => hsItem(x)).join("")}</ul>`;
+  box.innerHTML = h;
+  paginate(R.ru, 15, "#ru-list", "#ru-pager", ruItem);
+}
+function ruItem(r) {
+  const c = ruContext(r.code), own = c.names[0] ? stripDash(c.names[0]) : (c.tws || "");
+  const srcTags = c.srcs.map(s => `<span class="tag ${s.startsWith("fns") ? "navy" : ""}">${esc(s)}</span>`).join("");
+  return `<li class="item"><div class="meta"><span>${r.code.length === 10 ? "Подсубпозиция" : "Товарная позиция"}</span>${c.from ? `<span>действует с ${iso2dmy(c.from)}</span>` : ""}${c.rate ? `<span>${rateHTML(c.rate)}</span>` : ""}${c.unit && c.unit !== "–" ? `<span>доп. ед. ${esc(c.unit)}</span>` : ""}<span class="score">релевантность ${r.score.toFixed(2)}</span></div>
+  <div class="title"><span class="code">${fmtCode(r.code)}</span><a onclick="openTree('${r.code.slice(0, 4)}','${r.code}')">${refsHTML(own || c.head || "")}</a></div>
+  <div class="ctx">${esc([c.head && r.code.length > 4 ? c.head.slice(0, 120) + (c.head.length > 120 ? "…" : "") : "", c.hs6 ? "ГС: " + c.hs6 : "", c.path, c.tws && c.tws !== own ? "TWS: " + c.tws : ""].filter(Boolean).join(" › ").slice(0, 320))}</div>
+  <div class="tags">${srcTags}<span class="tag">${esc([...r.why].join(", "))}</span></div><div class="small" style="margin-top:4px">${linksFor(r.code)}</div></li>`;
+}
+function hsItem(x) {
+  const b = x.base;
+  return `<li class="item"><div class="meta"><span>${esc(b.meta.country)}</span><span>${esc(b.meta.title)}</span>${x.n.r ? `<span>ставка ${esc(x.n.r)}</span>` : ""}<span class="score">релевантность ${x.score.toFixed(2)}</span></div>
+  <div class="title"><span class="code">${fmtCode(x.code, b.meta)}</span>${esc(stripDash(x.n.n))}</div>
+  <div class="ctx">${esc([headName(b, x.code).slice(0, 140), x.n.path.slice(-160)].filter(Boolean).join(" › "))}</div>
+  <div class="small" style="margin-top:4px">${linksFor(x.code, false, b.meta.id)}</div></li>`;
+}
+function paginate(arr, per, listSel, pagerSel, fn) {
+  const pages = Math.ceil(arr.length / per);
+  const show = p => { $(listSel).innerHTML = arr.slice(p * per, (p + 1) * per).map(fn).join(""); $(pagerSel).innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) => `<button class="${i === p ? "cur" : ""}" data-p="${i}">${i + 1}</button>`).join("") : ""; $$(pagerSel + " button").forEach(b => b.onclick = () => show(+b.dataset.p)); };
+  show(0);
+}
+function renderAI(d, v, s1, f, tgt) {
+  const code = norm(d.code), base = tgt.ru ? null : tgt.base.meta;
+  const conf = { "высокая": "ok", "средняя": "warn", "низкая": "err" }[String(d.confidence || "").toLowerCase()] || "";
+  const c = tgt.ru && code ? ruContext(code) : null;
+  const html = `<div class="panel ai"><div class="meta small muted" style="text-transform:uppercase;letter-spacing:.8px;font-weight:700">Проект решения по классификации · ${esc(PROVIDERS[f.provider].title)} · ${esc(pcfg(f.provider).model.replace("{folder}", "…"))}</div>
+  <div class="decision"><span class="big">${code ? fmtCode(code, base) : "—"}</span>
+    <span class="tag ${v.ok ? "ok" : "err"}">${v.ok ? "Проверено по базе" : "Не подтверждено"}</span>${d.confidence ? `<span class="tag ${conf}">уверенность: ${esc(d.confidence)}</span>` : ""}${(d.opi || []).map(o => `<span class="tag">${esc(o)}</span>`).join("")}</div>
+  ${c ? `<p style="margin:6px 0">${esc(ruLine(code))}</p>` : ""}${c && c.rate ? `<p class="small">${rateHTML(c.rate)}${c.unit && c.unit !== "–" ? " · доп. ед.: " + esc(c.unit) : ""}</p>` : ""}
+  ${(d.path || []).length ? `<p class="small muted">${esc(d.path.join(" › "))}</p>` : ""}
+  <h3>Обоснование</h3><p>${esc(d.rationale || "")}</p>
+  ${(d.alternatives || []).length ? `<h3>Рассмотренные альтернативы</h3><table class="t"><tr><th style="width:150px">Код</th><th>Почему отклонён</th><th style="width:120px">В базе</th></tr>${d.alternatives.map(a => { const ac = norm(a.code); const inb = tgt.ru ? ruContext(ac).srcs.length : (tgt.base.byCode.has(ac) ? 1 : 0); return `<tr><td><span class="code">${fmtCode(ac, base)}</span></td><td>${esc(a.why_not || a.reason_rejected || "")}</td><td>${inb ? '<span class="tag ok">есть</span>' : '<span class="tag err">нет</span>'}</td></tr>`; }).join("")}</table>` : ""}
+  ${(d.questions || []).length ? `<h3>Вопросы для уточнения</h3><ul>${d.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}
+  ${(d.risks || []).length ? `<h3>Риски</h3><ul>${d.risks.map(q => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}
+  ${(d.check || []).length ? `<h3>Сверить</h3><ul>${d.check.map(q => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}
+  <h3>Проверка по базам</h3><ul class="steps">${v.checks.map(([k, t]) => `<li class="${k === "ok" ? "done" : k === "err" ? "fail" : "run"}">${esc(t)}</li>`).join("")}</ul>
+  <div class="btns noprint">${code ? `<span class="small">${linksFor(code)}</span>` : ""}<button class="btn small sec" onclick="copyReport()">Копировать</button><button class="btn small sec" onclick="downloadReport()">Скачать .md</button><button class="btn small sec" onclick="window.print()">Печать</button></div>
+  <p class="small muted" style="margin-top:10px">Проект подготовлен автоматически и требует проверки специалистом. Классификацию при декларировании осуществляет декларант; для правовой определённости — предварительное решение таможенного органа.</p></div>`;
+  $("#ai-out").innerHTML = html;
+}
+function reportMD(rec = LAST) {
+  if (!rec) return "";
+  const d = rec.decision || {};
+  return [`# Проект классификации товара`, `Дата: ${iso2dmy(rec.ts.slice(0, 10))} · Номенклатура: ${rec.target} · Нейросеть: ${rec.provider || "—"} ${rec.model || ""}`, ``, `## Товар`, describeForm(rec.form), ``,
+    `## Код: ${d.code ? fmtCode(d.code) : "не выбран"} (уверенность: ${d.confidence || "—"}; проверка: ${d.verify || "—"})`, d.code ? ruLine(d.code) : "", ``, `## Обоснование`, d.rationale || "",
+    ``, `## Альтернативы`, ...(d.alternatives || []).map(a => `- ${fmtCode(norm(a.code))}: ${a.why_not || ""}`), ``, `## Вопросы`, ...(d.questions || []).map(q => "- " + q), ``, `## Риски`, ...(d.risks || []).map(q => "- " + q), ``,
+    `Базы: ${rec.bases.join(", ")}`, `Проект подготовлен автоматически; решение принимает специалист.`].join("\n");
+}
+function copyReport() { navigator.clipboard.writeText(reportMD()).then(() => toast("Скопировано")); }
+function downloadReport() { download("классификация_" + (LAST?.decision?.code || "проект") + ".md", reportMD(), "text/markdown"); }
+
+/* ---------------- онлайн-сервисы ---------------- */
+function md5(s) {
+  function rh(n) { let s = "", j; for (j = 0; j <= 3; j++) s += ((n >> (j * 8 + 4)) & 15).toString(16) + ((n >> (j * 8)) & 15).toString(16); return s; }
+  function ad(x, y) { const l = (x & 0xFFFF) + (y & 0xFFFF), m = (x >> 16) + (y >> 16) + (l >> 16); return (m << 16) | (l & 0xFFFF); }
+  function rl(n, c) { return (n << c) | (n >>> (32 - c)); }
+  function cm(q, a, b, x, s, t) { return ad(rl(ad(ad(a, q), ad(x, t)), s), b); }
+  const ff = (a, b, c, d, x, s, t) => cm((b & c) | ((~b) & d), a, b, x, s, t), gg = (a, b, c, d, x, s, t) => cm((b & d) | (c & (~d)), a, b, x, s, t),
+    hh = (a, b, c, d, x, s, t) => cm(b ^ c ^ d, a, b, x, s, t), ii = (a, b, c, d, x, s, t) => cm(c ^ (b | (~d)), a, b, x, s, t);
+  const bytes = new TextEncoder().encode(s), nblk = ((bytes.length + 8) >> 6) + 1, x = new Array(nblk * 16).fill(0);
+  for (let i = 0; i < bytes.length; i++) x[i >> 2] |= bytes[i] << ((i % 4) * 8);
+  x[bytes.length >> 2] |= 0x80 << ((bytes.length % 4) * 8); x[nblk * 16 - 2] = bytes.length * 8;
+  let a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
+  const S = [[7, 12, 17, 22], [5, 9, 14, 20], [4, 11, 16, 23], [6, 10, 15, 21]];
+  const T = Array.from({ length: 64 }, (_, i) => (Math.abs(Math.sin(i + 1)) * 4294967296) | 0);
+  for (let i = 0; i < x.length; i += 16) {
+    const oa = a, ob = b, oc = c, od = d;
+    for (let j = 0; j < 64; j++) {
+      let f, g, r = j >> 4;
+      if (r === 0) { f = ff; g = j; } else if (r === 1) { f = gg; g = (5 * j + 1) % 16; } else if (r === 2) { f = hh; g = (3 * j + 5) % 16; } else { f = ii; g = (7 * j) % 16; }
+      const nb = f(a, b, c, d, x[i + g], S[r][j % 4], T[j]); a = d; d = c; c = b; b = nb;
+    }
+    a = ad(a, oa); b = ad(b, ob); c = ad(c, oc); d = ad(d, od);
+  }
+  return rh(a) + rh(b) + rh(c) + rh(d);
+}
+function saveAlta() { const remember = true; LS.set("tnved.alta", { login: $("#alta-login").value.trim(), country: $("#alta-country").value.trim() }); KEYS.alta = $("#alta-pass").value; persistKeys(); toast("Сохранено"); }
+function modal(title, html) { const bg = document.createElement("div"); bg.className = "modal-bg"; bg.innerHTML = `<div class="modal"><h2 style="margin-top:0">${esc(title)}</h2><div class="m-body">${html}</div><div class="btns" style="margin-top:14px"><button class="btn sec" data-close>Закрыть</button></div></div>`; bg.onclick = e => { if (e.target === bg || e.target.hasAttribute("data-close")) bg.remove(); }; document.body.appendChild(bg); return bg; }
+async function altaPopup(code, test) {
+  const cfg = LS.get("tnved.alta", {}); let login = cfg.login, pass = KEYS.alta;
+  if (test) { login = "testlogin"; pass = "testpassword"; }
+  if (!login || !pass) { modal("Альта-Софт: Такса", `<p>Укажите логин и пароль API на вкладке «Базы данных» или <a href="https://www.alta.ru/tnved/code/${code}/" target="_blank" rel="noopener">откройте код на сайте</a>.</p>`); return; }
+  const m = modal("Альта-Софт: " + fmtCode(code), "<p>Запрос…</p>"), body = $(".m-body", m);
+  const f = readForm(), secret = md5(`${code}:${login}:${md5(pass)}`);
+  const q = `tncode=${code}&login=${encodeURIComponent(login)}&secret=${secret}&date=${f.date}&mode=${f.dir}` + (cfg.country ? "&country=" + encodeURIComponent(cfg.country) : "");
+  try {
+    const [x1, x2] = await Promise.all([fetch("https://www.alta.ru/tnved/xml/?" + q).then(r => r.text()), fetch("https://www.alta.ru/tnved/xml_nodes/?" + q).then(r => r.text())]);
+    const p = new DOMParser(), d1 = p.parseFromString(x1, "text/xml"), d2 = p.parseFromString(x2, "text/xml");
+    const err = d1.querySelector("Error"); if (err) { body.innerHTML = `<div class="alert err"><b>Ошибка ${esc(err.querySelector("ErrorCode")?.textContent)}</b>${esc(err.querySelector("ErrorDescr")?.textContent)}</div>`; return; }
+    const tx = (el, s) => el?.querySelector(s)?.textContent?.trim() || "";
+    const rows = (sel, title) => [...d1.querySelectorAll(sel)].map(e => `<tr><td>${title}</td><td><b>${esc(tx(e, "Value"))}</b></td><td>${esc([tx(e, "Order"), tx(e, "Condition"), tx(e, "MainCondition"), tx(e, "Note"), tx(e, "Prim")].filter(Boolean).join(" · "))}</td></tr>`).join("");
+    body.innerHTML = `<p><b>${esc(tx(d1, "GoodInfo > Name"))}</b></p><table class="t"><tr><th>Платёж</th><th>Ставка</th><th>Основание / условие</th></tr>${rows("Importlist > Import", "Ввозная пошлина")}${rows("Exportlist > Export", "Вывозная пошлина")}${rows("Exciselist > Excise", "Акциз")}${rows("VATlist > VAT", "НДС")}</table>
+      <h3>Нетарифные меры и примечания</h3>${[...d2.querySelectorAll("Note")].map(n => `<details class="more"><summary>${esc(tx(n, "Name"))}</summary><p class="small">${esc(tx(n, "Description"))}</p></details>`).join("") || "<p class='muted'>нет данных</p>"}
+      <p class="small muted">Источник: Альта-Софт XML-API на ${iso2dmy(f.date)}; справочно.</p>`;
+  } catch (e) { body.innerHTML = `<div class="alert err"><b>Ошибка запроса</b>${esc(e.message)}</div>`; }
+}
+async function ukPopup(hs6) {
+  const m = modal("Субпозиция ГС " + fmtCode(hs6) + ": Великобритания и ЕС (XI)", "<p>Запрос…</p>"), body = $(".m-body", m);
+  const get = async r => { const x = await fetch(`https://www.trade-tariff.service.gov.uk/${r}/api/subheadings/${hs6}0000-80`); if (!x.ok) throw new Error(r.toUpperCase() + ": HTTP " + x.status); return x.json(); };
+  const part = (title, d) => `<h3>${title}</h3><p class="small">${esc(d.data.attributes.description_plain || d.data.attributes.description)}</p><table class="t"><tr><th style="width:150px">Код</th><th>Наименование</th></tr>${(d.included || []).filter(i => i.type === "commodity" && i.attributes.goods_nomenclature_item_id !== hs6 + "0000").map(i => `<tr><td><span class="code">${esc(i.attributes.goods_nomenclature_item_id)}</span></td><td>${"&nbsp;&nbsp;".repeat(Math.max(0, (i.attributes.number_indents || 1) - 1))}${esc(i.attributes.description_plain || i.attributes.description)}${i.attributes.leaf ? "" : ":"}</td></tr>`).join("")}</table>`;
+  try { const [uk, xi] = await Promise.allSettled([get("uk"), get("xi")]); body.innerHTML = (uk.status === "fulfilled" ? part("Великобритания (UK Global Tariff)", uk.value) : `<div class="alert err">${esc(uk.reason.message)}</div>`) + (xi.status === "fulfilled" ? part("ЕС — номенклатура для Северной Ирландии (XI)", xi.value) : `<div class="alert err">${esc(xi.reason.message)}</div>`) + `<p class="small muted">Источник: UK Trade Tariff API (gov.uk), онлайн на момент запроса.</p>`; }
+  catch (e) { body.innerHTML = `<div class="alert err"><b>Ошибка</b>${esc(e.message)}</div>`; }
+}
+
+/* ---------------- импорт баз ---------------- */
+async function unzip(buf) {
+  const dv = new DataView(buf); let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error("Повреждённый ZIP");
+  const cnt = dv.getUint16(e + 10, true); let off = dv.getUint32(e + 16, true); const out = {};
+  for (let i = 0; i < cnt; i++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true), nlen = dv.getUint16(off + 28, true), xlen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true), lho = dv.getUint32(off + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(buf, off + 46, nlen));
+    const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), data = new Uint8Array(buf, start, csize);
+    if (method === 0) out[name] = data;
+    else if (method === 8) out[name] = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    off += 46 + nlen + xlen + clen;
+  }
+  return out;
+}
+function parseFNS(files) {   // files: {TNVED1.TXT: Uint8Array...}
+  const dec = new TextDecoder("ibm866"), get = k => { const key = Object.keys(files).find(n => n.toUpperCase().endsWith(k)); if (!key) throw new Error("Нет файла " + k); return dec.decode(files[key]).split(/\r?\n/).filter(l => l.trim()).map(l => l.split("|")); };
+  const MIN = "2022-01-01", nodes = [], notes = {}, vers = [], cl = s => String(s || "").replace(/\s+/g, " ").trim();
+  let r = get("TNVED1.TXT"); vers.push(r[0][1]); r.slice(1).forEach(f => { const d2 = dmy2iso(f[4]); if (d2 && d2 < MIN) return; nodes.push(["S" + f[0], cl(f[1]), dmy2iso(f[3]), d2]); if (cl(f[2])) notes["S" + f[0]] = cl(f[2]); });
+  r = get("TNVED2.TXT"); vers.push(r[0][1]); r.slice(1).forEach(f => { const d2 = dmy2iso(f[5]); if (d2 && d2 < MIN) return; nodes.push([f[1], cl(f[2]), dmy2iso(f[4]), d2, "S" + f[0]]); if (cl(f[3])) notes[f[1]] = cl(f[3]); });
+  r = get("TNVED3.TXT"); vers.push(r[0][1]); r.slice(1).forEach(f => { const d2 = dmy2iso(f[4]); if (d2 && d2 < MIN) return; nodes.push([f[0] + f[1], cl(f[2]).replace(/:$/, ""), dmy2iso(f[3]), d2]); });
+  r = get("TNVED4.TXT"); vers.push(r[0][1]); const byH = {};
+  r.slice(1).forEach(f => { const d2 = dmy2iso(f[5]); if (d2 && d2 < MIN) return; const c = f[0] + f[1] + f[2]; (byH[c.slice(0, 4)] = byH[c.slice(0, 4)] || []).push([c, cl(f[3]), dmy2iso(f[4]), d2]); });
+  for (const lst of Object.values(byH)) {
+    lst.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[2] < b[2] ? -1 : 1)); const st = {};
+    for (const [c, n, d1, d2] of lst) {
+      const lvl = dashLevel(n); let path = "";
+      if (!d2 && lvl) { Object.keys(st).forEach(k => { if (+k >= lvl) delete st[k]; }); path = Object.keys(st).map(Number).sort((a, b) => a - b).filter(k => k < lvl && c.startsWith(st[k][0].replace(/0+$/, "") || st[k][0])).map(k => st[k][1]).join(" → "); st[lvl] = [c, stripDash(n)]; }
+      nodes.push(path ? [c, n, d1, d2, "", path] : [c, n, d1, d2]);
+    }
+  }
+  const v = vers.filter(x => /^\d{8}$/.test(x)).sort().pop() || ""; const ver = v ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6)}` : todayISO();
+  return { format: "tnved-base/1", id: "fns_tnved", title: "ТН ВЭД ЕАЭС — классификатор ФНС России (TNVED.ZIP)", country: "EAEU", lang: "ru", digits: 10, kind: "tnved", official: true, source_page: "https://www.nalog.gov.ru/rn77/program/5961290/", version: ver, built: todayISO(),
+    warning: "Версия файла ФНС: " + iso2dmy(ver) + ". Изменения после этой даты в файле отсутствуют.", notes, nodes };
+}
+function loadSheetJS() {
+  if (window.XLSX) return Promise.resolve();
+  const srcs = ["https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js", "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"];
+  return srcs.reduce((p, src) => p.catch(() => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); })), Promise.reject()).catch(() => { throw new Error("Не удалось загрузить библиотеку чтения Excel (SheetJS)"); });
+}
+function parseCSV(text) {
+  const sep = (text.split("\n")[0].match(/;/g) || []).length > (text.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === sep) { row.push(cur); cur = ""; } else if (ch === "\n") { row.push(cur.replace(/\r$/, "")); rows.push(row); row = []; cur = ""; } else cur += ch; }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+function tableToBase(rows, opt) {
+  const nodes = [];
+  for (const r of rows.slice(opt.headerRow + 1)) {
+    const code = String(r[opt.code] ?? "").replace(/\D/g, ""); if (code.length < 2) continue;
+    const name = String(r[opt.name] ?? "").replace(/🠺/g, "→").replace(/\s+/g, " ").trim();
+    const since = /\(с (\d{2}\.\d{2}\.\d{4})\)/.exec(name);
+    nodes.push([code, name, opt.from >= 0 ? dmy2iso(String(r[opt.from] ?? "")) : (since ? dmy2iso(since[1]) : ""), opt.to >= 0 ? dmy2iso(String(r[opt.to] ?? "")) : "", "", "", opt.rate >= 0 ? String(r[opt.rate] ?? "").trim() : ""]);
+  }
+  const digits = Math.max(...nodes.map(n => n[0].length));
+  return { format: "tnved-base/1", id: opt.id, title: opt.title, country: opt.country, lang: opt.lang, digits, kind: opt.kind, official: false, version: opt.version || todayISO(), built: todayISO(), warning: opt.warning || "", nodes };
+}
+function mapColumnsDialog(rows, fileName) {
+  return new Promise((res, rej) => {
+    const hdrIdx = Math.max(0, rows.findIndex(r => r.some(c => /код|code|hs|hts/i.test(String(c)))));
+    const hdr = rows[hdrIdx] || [], opts = sel => `<option value="-1">—</option>` + hdr.map((h, i) => `<option value="${i}" ${sel(String(h), i) ? "selected" : ""}>${i + 1}: ${esc(String(h).slice(0, 40))}</option>`).join("");
+    const m = modal("Импорт таблицы: " + fileName, `<p class="small">Строка заголовков: ${hdrIdx + 1}. Укажите колонки.</p><div class="grid2">
+      <div class="field"><label>Код</label><select id="mc-code">${opts(h => /код|code|hs|hts/i.test(h))}</select></div>
+      <div class="field"><label>Наименование</label><select id="mc-name">${opts(h => /наимен|описан|name|desc/i.test(h))}</select></div>
+      <div class="field"><label>Ставка (необяз.)</label><select id="mc-rate">${opts(h => /ставк|тариф|rate|duty/i.test(h))}</select></div>
+      <div class="field"><label>Действует с (необяз.)</label><select id="mc-from">${opts(h => /начал|from|с даты/i.test(h))}</select></div>
+      <div class="field"><label>Идентификатор базы</label><input type="text" id="mc-id" value="${esc(fileName.replace(/\.[^.]+$/, "").replace(/\W+/g, "_").toLowerCase())}"></div>
+      <div class="field"><label>Название</label><input type="text" id="mc-title" value="${esc(fileName)}"></div>
+      <div class="field"><label>Тип</label><select id="mc-kind"><option value="tnved">ТН ВЭД ЕАЭС (10 знаков, рус.)</option><option value="hs">HS / иная страна</option></select></div>
+      <div class="field"><label>Страна / язык</label><input type="text" id="mc-country" value="EAEU/ru"></div></div>
+      <div class="btns"><button class="btn" id="mc-ok">Импортировать</button></div>`);
+    $("#mc-ok", m).onclick = () => { const [country, lang] = $("#mc-country", m).value.split("/"); const o = { headerRow: hdrIdx, code: +$("#mc-code", m).value, name: +$("#mc-name", m).value, rate: +$("#mc-rate", m).value, from: +$("#mc-from", m).value, to: -1, id: $("#mc-id", m).value || "custom", title: $("#mc-title", m).value, kind: $("#mc-kind", m).value, country: country || "", lang: lang || "ru" }; m.remove(); if (o.code < 0 || o.name < 0) rej(new Error("Не выбраны колонки кода и наименования")); else res(tableToBase(rows, o)); };
+  });
+}
+async function bytesToBases(name, buf, origin) {
+  const low = name.toLowerCase(), out = [];
+  if (low.endsWith(".json")) {
+    const obj = JSON.parse(new TextDecoder().decode(buf));
+    if (obj.format === "tnved-manifest/1") { for (const b of obj.bases) out.push(...await fetchToBases(new URL(b.file, origin || location.href).href, false)); }
+    else out.push(obj);
+  } else if (low.endsWith(".zip")) {
+    const files = await unzip(buf instanceof ArrayBuffer ? buf : buf.buffer);
+    if (Object.keys(files).some(n => /TNVED4\.TXT$/i.test(n))) out.push(parseFNS(files)); else throw new Error("В архиве нет файлов TNVED1–4.TXT");
+  } else if (low.endsWith(".csv")) {
+    const txt = new TextDecoder().decode(buf), rows = parseCSV(txt);
+    if (rows[0] && rows[0].join(",") === "section,hscode,description,parent,level") out.push(wcoFromRows(rows)); else out.push(await mapColumnsDialog(rows, name));
+  } else if (/\.xlsx?$/.test(low)) {
+    await loadSheetJS(); const wb = XLSX.read(buf, { type: "array" });
+    const twsSheet = wb.SheetNames.find(n => n === "ТНВЭД");
+    if (twsSheet) {
+      const info = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }); const ver = dmy2iso(String((info.find(r => r[0] === "Актуальность данных") || [])[1] || ""));
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[twsSheet], { header: 1, raw: false });
+      out.push(tableToBase(rows, { headerRow: 0, code: 0, name: 1, rate: 2, from: -1, to: -1, id: "tws_tnved", title: "ТН ВЭД ЕАЭС — действующие коды и ставки (TWS.BY, ежедневная выгрузка)", kind: "tnved", country: "EAEU", lang: "ru", version: ver, warning: "Неофициальный источник: файл предоставляется TWS «как есть, без гарантий»." }));
+    } else { const ws = wb.Sheets[wb.SheetNames[0]]; out.push(await mapColumnsDialog(XLSX.utils.sheet_to_json(ws, { header: 1, raw: false }), name)); }
+  } else throw new Error("Неподдерживаемый тип файла: " + name);
+  return out;
+}
+function wcoFromRows(rows) {
+  return { format: "tnved-base/1", id: "wco_hs2022", title: "Гармонизированная система (HS 2022), 6 знаков, англ.", country: "WCO", lang: "en", digits: 6, kind: "hs", official: false, version: "HS 2022", built: todayISO(), source_page: "https://github.com/datasets/harmonized-system",
+    warning: "Данные UN Comtrade (PDDL). Официальный текст ГС — публикации ВТамО.", nodes: rows.slice(1).filter(r => r[1]).map(r => [r[1], r[2], "", "", r[3] === "TOTAL" ? "" : r[3]]) };
+}
+async function fetchToBases(url, useProxy) {
+  const r = await fetch(proxied(url, useProxy)); if (!r.ok) throw new Error("HTTP " + r.status + " — " + url);
+  const name = decodeURIComponent(url.split("?")[0].split("/").pop() || "file.json");
+  return bytesToBases(name, await r.arrayBuffer(), url);
+}
+async function registerBase(obj, origin) {
+  const b = normalizeBase(obj);
+  await DB.put("bases", obj);
+  BASES.set(obj.id, b); const prev = REG[obj.id] && !REG[obj.id].deleted ? REG[obj.id] : {}; REG[obj.id] = Object.assign({ enabled: true }, prev, { origin: origin || REG[obj.id]?.origin || "", loaded: todayISO() }); saveReg();
+  return b;
+}
+async function importFiles(files) {
+  if (!files || !files.length) { toast("Выберите файлы"); return; }
+  const list = [...files], txt = list.filter(f => /TNVED\d\.TXT$/i.test(f.name)); let n = 0;
+  try {
+    if (txt.length) { const fl = {}; for (const f of txt) fl[f.name] = new Uint8Array(await f.arrayBuffer()); await registerBase(parseFNS(fl), "файл"); n++; }
+    for (const f of list.filter(f => !txt.includes(f))) { if (f.name === "manifest.json") continue; for (const o of await bytesToBases(f.name, await f.arrayBuffer())) { await registerBase(o, "файл " + f.name); n++; } }
+    toast("Импортировано баз: " + n); refreshAll();
+  } catch (e) { toast("Ошибка импорта: " + e.message, 8000); console.error(e); }
+}
+async function importUrl() {
+  const url = $("#b-url").value.trim(); if (!url) return;
+  try { const objs = await fetchToBases(url, $("#b-useproxy").checked); for (const o of objs) await registerBase(o, url); toast("Подключено баз: " + objs.length); refreshAll(); }
+  catch (e) { toast("Ошибка: " + e.message + (location.protocol === "file:" ? " (страница открыта с диска)" : ""), 9000); }
+}
+const DATA_DIR = () => new URL("data/", location.href).href;
+const CATALOG = [
+  { id: "fns_tnved", file: "tnved_fns.json", title: "ФНС России — классификатор ТН ВЭД (TNVED.ZIP)", type: "Официальный · RU · 10 знаков", status: "warn", note: "Прямая ссылка ФНС отдаёт файл версии 15.09.2023 — изменения 2024–2026 гг. отсутствуют. Содержит разделы, группы с примечаниями, позиции и коды с датами действия. Сайт ФНС не разрешает браузерные запросы — загрузка через data/ (GitHub Action) или импорт ZIP.", links: [["Страница ФНС", "https://www.nalog.gov.ru/rn77/program/5961290/"], ["TNVED.ZIP", "https://data.nalog.ru/html/sites/www.new.nalog.ru/2023/program/TNVED.ZIP"]] },
+  { id: "tws_tnved", file: "tnved_tws.json", title: "TWS.BY — действующие коды ТН ВЭД ЕАЭС и ставки (Excel, ежедневно)", type: "Неофициальный · RU · 10 знаков", status: "ok", note: "Проверено 02.12.2026: 13 294 кода, актуальность на дату выгрузки, ставка ввозной пошлины, частичный путь наименования. Предоставляется «как есть, без гарантий». Публичное размещение выгрузки в открытом репозитории — оцените права TWS на базу данных.", links: [["Скачать Excel", "https://www.tws.by/tws/tnved/download/excel"], ["API TWS", "https://www.tws.by/tws/tnved/download"]] },
+  { id: "wco_hs2022", file: "hs_wco.json", live: "https://raw.githubusercontent.com/datasets/harmonized-system/main/data/harmonized-system.csv", title: "Гармонизированная система HS 2022 (6 знаков, англ.)", type: "Международный · EN · 6 знаков", status: "ok", note: "UN Comtrade / datasets (PDDL). Загружается напрямую с GitHub (CORS разрешён). Используется как контекст субпозиции для кодов ТН ВЭД.", links: [["GitHub", "https://github.com/datasets/harmonized-system"]] },
+  { id: "us_hts", file: "hts_us.json", title: "США — Harmonized Tariff Schedule (USITC)", type: "Официальный · US · 10 знаков", status: "ok", note: "Полная выгрузка JSON с hts.usitc.gov (≈30 тыс. строк, ставка General). Сайт не разрешает браузерные запросы — загрузка через data/.", links: [["hts.usitc.gov", "https://hts.usitc.gov/"]] },
+  { id: "eec_tnved", file: "tnved_eec.json", title: "ЕЭК — ТН ВЭД ЕАЭС и ЕТТ ЕАЭС: полный текст, восстановленный из официальных PDF", type: "Официальный текст · RU · 10 знаков", status: "ok", note: "Все строки номенклатуры, включая заголовки без кода, доп. единицы измерения, ставки ввозной пошлины ЕТТ, примечания к разделам и группам. Собирается скриптом scripts/build_eec.py из PDF по группам 01–97 (машиночитаемой выгрузки ЕЭК не публикует). Даты редакций групп различаются — см. версию.", links: [["Портал ЕЭК", "https://eec.eaeunion.org/comission/department/catr/ett/"]] },
+  { id: "alta", title: "Альта-Софт — ТН ВЭД, «Такса», подбор по практике", type: "Коммерческий · API по коду", status: "info", note: "XML-API по коду (ставки, НДС, акциз, нетарифные меры) — настраивается ниже. Полной выгрузки справочника нет.", links: [["ТН ВЭД", "https://www.alta.ru/tnved/"], ["Подбор кода (ТИК)", "https://www.alta.ru/tik/"], ["Документация API", "https://wiki.alta.ru/index.php/XML-API_%D0%B4%D0%BB%D1%8F_%D0%BF%D0%BE%D0%BB%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D1%8F_%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BA%D0%B8_%D0%BE_%D1%82%D0%BE%D0%B2%D0%B0%D1%80%D0%B5_(%D0%A2%D0%B0%D0%BA%D1%81%D0%B0)"]] },
+  { id: "uk", title: "Великобритания / ЕС (XI) — UK Trade Tariff API", type: "Официальный · онлайн", status: "ok", note: "Онлайн-сверка по 6-значной субпозиции (кнопка «UK / EU» в результатах).", links: [["trade-tariff.service.gov.uk", "https://www.trade-tariff.service.gov.uk/"]] },
+];
+async function loadCatalog(id) {
+  const c = CATALOG.find(x => x.id === id); if (!c) return;
+  try {
+    let objs = [];
+    if (c.file && location.protocol !== "file:") { try { objs = await fetchToBases(DATA_DIR() + c.file, false); } catch (e) { if (!c.live) throw e; } }
+    if (!objs.length && c.live) objs = await fetchToBases(c.live, false);
+    if (!objs.length) throw new Error(location.protocol === "file:" ? "Страница открыта с диска: импортируйте файл data/" + c.file + " через «Импорт файла»" : "Файл не найден");
+    for (const o of objs) await registerBase(o, c.file ? "data/" + c.file : c.live);
+    toast("Загружено: " + c.title); refreshAll();
+  } catch (e) { toast("Ошибка: " + e.message, 9000); }
+}
+async function autoload() {
+  const stored = await DB.all("bases");
+  for (const o of stored) { try { BASES.set(o.id, normalizeBase(o)); } catch (e) { console.warn(e); } }
+  const want = id => !REG[id]?.deleted;
+  if (location.protocol !== "file:") {
+    let man = null;
+    try { man = await (await fetch(DATA_DIR() + "manifest.json", { cache: "no-store" })).json(); } catch (e) { console.warn("manifest.json недоступен", e); }
+    for (const b of man?.bases || []) {
+      if (!want(b.id)) continue;
+      const cur = BASES.get(b.id), fromData = !cur || (REG[b.id]?.origin || "").startsWith("data/");
+      if (!cur || (fromData && b.version && b.version !== cur.meta.version)) {
+        try { for (const o of await fetchToBases(DATA_DIR() + b.file, false)) await registerBase(o, "data/" + b.file); if (cur) toast("Обновлена база " + b.id + " до версии " + b.version); }
+        catch (e) { console.warn(e); }
+      }
+    }
+  }
+  if (!BASES.has("wco_hs2022") && want("wco_hs2022")) { try { for (const o of await fetchToBases(CATALOG.find(c => c.id === "wco_hs2022").live, false)) await registerBase(o, CATALOG.find(c => c.id === "wco_hs2022").live); } catch (e) { console.warn(e); } }
+}
+
+/* ---------------- страницы: базы ---------------- */
+function renderBases() {
+  const rows = [...BASES.values()].map(b => { const m = b.meta, r = REG[m.id] || {};
+    return `<tr><td><label style="display:flex;gap:6px"><input type="checkbox" ${r.enabled !== false ? "checked" : ""} onchange="toggleBase('${esc(m.id)}',this.checked)"><span><b>${esc(m.title)}</b><br><span class="small muted">${esc(m.id)} · ${esc(m.country || "")} · ${esc(m.lang || "")} · ${m.digits || ""} зн.</span></span></label>${m.warning ? `<div class="small" style="color:#6b4d00">${esc(m.warning)}</div>` : ""}</td>
+      <td>${b.nodes.length.toLocaleString("ru")}</td><td>${esc(iso2dmy(m.version) || m.version || "")}</td><td class="small">${esc(r.origin || "")}<br>${esc(iso2dmy(r.loaded || ""))}</td>
+      <td><div class="btns">${r.origin && /^(data\/|https?:)/.test(r.origin) ? `<button class="btn small sec" onclick="reloadBase('${esc(m.id)}')">Обновить</button>` : ""}<button class="btn small danger" onclick="deleteBase('${esc(m.id)}')">Удалить</button></div></td></tr>`; }).join("");
+  $("#b-table").innerHTML = rows ? `<table class="t"><tr><th>База (вкл./выкл.)</th><th>Записей</th><th>Версия</th><th>Источник / загружена</th><th></th></tr>${rows}</table>` : `<div class="alert warn"><b>Базы не подключены</b>Загрузите их из каталога ниже или импортируйте файлы.</div>`;
+  $("#b-catalog").innerHTML = `<ul class="list">${CATALOG.map(c => `<li class="item"><div class="meta"><span>${esc(c.type)}</span>${BASES.has(c.id) ? `<span class="tag ok">подключена · ${esc(iso2dmy(BASES.get(c.id).meta.version) || BASES.get(c.id).meta.version)}</span>` : ""}${c.status === "warn" ? '<span class="tag warn">устаревшая версия</span>' : ""}</div>
+    <div class="title">${c.file || c.live ? `<a onclick="loadCatalog('${c.id}')">${esc(c.title)}</a>` : esc(c.title)}</div><div class="desc small">${esc(c.note)}</div>
+    <div class="small" style="margin-top:4px">${c.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(" · ")}${c.file || c.live ? ` · <a onclick="loadCatalog('${c.id}')"><b>Загрузить</b></a>` : ""}</div></li>`).join("")}</ul>`;
+  $("#syn-default").textContent = DEFAULT_SYN; $("#syn-user").value = LS.get("tnved.syn", "");
+  const a = LS.get("tnved.alta", {}); $("#alta-login").value = a.login || ""; $("#alta-country").value = a.country || ""; $("#alta-pass").value = KEYS.alta || "";
+}
+async function toggleBase(id, on) { REG[id] = Object.assign(REG[id] || {}, { enabled: on }); saveReg(); refreshAll(); }
+async function deleteBase(id) { if (!confirm("Удалить базу «" + id + "» из браузера?")) return; await DB.del("bases", id); BASES.delete(id); REG[id] = { deleted: true }; saveReg(); refreshAll(); }
+async function reloadBase(id) { const o = REG[id]?.origin; if (!o) return; try { const url = o.startsWith("data/") ? DATA_DIR() + o.slice(5) : o; for (const x of await fetchToBases(url, false)) await registerBase(x, o); toast("Обновлено"); refreshAll(); } catch (e) { toast("Ошибка: " + e.message, 8000); } }
+
+/* ---------------- страницы: нейросети ---------------- */
+function persistKeys() {
+  const rem = {}, ses = {};
+  for (const [k, v] of Object.entries(KEYS)) { if (!v) continue; ((LLM[k]?.remember || k === "alta") ? rem : ses)[k] = v; }
+  LS.set("tnved.keys", rem); SS.set("tnved.keys", ses);
+}
+function renderLLM() {
+  $("#llm-cards").innerHTML = Object.entries(PROVIDERS).map(([id, P]) => { const c = pcfg(id);
+    return `<div class="panel" id="lc-${id}"><h3 style="margin-top:0">${esc(P.title)}</h3><p class="small muted">${esc(P.note)}</p>
+    <div class="grid2"><div class="field"><label>Адрес API</label><input type="url" data-k="base" value="${esc(c.base)}"></div>
+      <div class="field"><label>Модель</label><input type="text" data-k="model" value="${esc(c.model)}" list="ml-${id}"><datalist id="ml-${id}"></datalist></div>
+      ${P.key ? `<div class="field"><label>Ключ API</label><input type="password" data-k="key" value="${esc(KEYS[id] || "")}" autocomplete="off"></div>` : ""}
+      ${P.folder ? `<div class="field"><label>ID каталога (folder)</label><input type="text" data-k="folder" value="${esc(c.folder)}"></div>` : ""}
+      <div class="field"><label>Температура <span class="sub">(пусто — не передавать)</span></label><input type="text" data-k="temperature" value="${esc(c.temperature)}"></div>
+      ${P.type === "ollama" ? `<div class="field"><label>Контекст num_ctx</label><input type="number" data-k="numctx" value="${esc(c.numctx)}"></div>` : ""}</div>
+    <label class="small"><input type="checkbox" data-k="useProxy" ${c.useProxy ? "checked" : ""}> через CORS-прокси</label>
+    ${P.key ? `<label class="small"><input type="checkbox" data-k="remember" ${c.remember ? "checked" : ""}> запомнить ключ в этом браузере</label>` : ""}
+    <div class="btns" style="margin-top:8px"><button class="btn small" onclick="saveLLM('${id}')">Сохранить</button><button class="btn small sec" onclick="testLLM('${id}')">Проверить соединение</button><button class="btn small sec" onclick="listModels('${id}')">Список моделей</button><span class="small" id="lt-${id}"></span></div></div>`; }).join("");
+  $("#sys-prompt").value = sysPrompt(); $("#proxy-url").value = LS.get("tnved.proxy", "");
+}
+function saveLLM(id, silent) {
+  const box = $("#lc-" + id), c = {};
+  $$("[data-k]", box).forEach(i => { const k = i.dataset.k; if (k === "key") KEYS[id] = i.value.trim(); else c[k] = i.type === "checkbox" ? i.checked : i.value.trim(); });
+  LLM[id] = c; LS.set("tnved.llm", LLM); persistKeys(); fillProviders(); if (!silent) toast("Сохранено");
+}
+async function testLLM(id) {
+  saveLLM(id, true); const out = $("#lt-" + id); out.textContent = "проверка…";
+  try { const t = await llmCall(id, "Отвечай только JSON.", 'Верни {"ok":true,"model":"<твоё имя модели>"}'); out.innerHTML = `<span class="tag ok">работает</span> ${esc(t.slice(0, 120))}`; }
+  catch (e) { out.innerHTML = `<span class="tag err">ошибка</span> ${esc(e.message.slice(0, 300))}`; }
+}
+async function listModels(id) {
+  saveLLM(id, true); const out = $("#lt-" + id); out.textContent = "запрос…";
+  try { const ms = await llmModels(id); $("#ml-" + id).innerHTML = ms.map(m => `<option value="${esc(m)}">`).join(""); out.innerHTML = `<span class="tag ok">${ms.length} моделей</span> — выберите в поле «Модель»: ${esc(ms.slice(0, 12).join(", "))}${ms.length > 12 ? "…" : ""}`; }
+  catch (e) { out.innerHTML = `<span class="tag err">ошибка</span> ${esc(e.message.slice(0, 300))}`; }
+}
+function saveProxy() { LS.set("tnved.proxy", $("#proxy-url").value.trim()); toast("Сохранено"); }
+function saveSysPrompt() { LS.set("tnved.sys", $("#sys-prompt").value); toast("Сохранено"); }
+function resetSysPrompt() { localStorage.removeItem("tnved.sys"); $("#sys-prompt").value = DEFAULT_SYS; toast("Восстановлено"); }
+
+/* ---------------- справочник (дерево) ---------------- */
+function children(b, code, date, onlyValid) {
+  const ok = n => !onlyValid || validOn(n, date), all = b.nodes.filter(ok);
+  let list;
+  if (!code) list = all.filter(n => n.c[0] === "S").length ? all.filter(n => n.c[0] === "S") : all.filter(n => n.c.length === 2);
+  else if (code[0] === "S") list = all.filter(n => n.c.length === 2 && n.p === code);
+  else if (code.length === 2) list = all.filter(n => n.c.length === 4 && n.c.startsWith(code));
+  else if (code.length === 4) { const lens = [...new Set(all.filter(n => n.c.length > 4 && n.c.startsWith(code)).map(n => n.c.length))].sort(); list = all.filter(n => n.c.length > 4 && n.c.startsWith(code)); if (b.meta.kind === "hs" && b.meta.country !== "US") list = list.filter(n => n.p === code || n.c.length === lens[0]); }
+  else list = all.filter(n => n.p === code);
+  if (!list.length && (!code || code.length < 4)) {   // база без иерархии (напр. TWS): синтез уровней из префиксов кодов
+    const L = !code ? 2 : 4, names = c => { for (const x of [...BASES.values()].sort((p, q) => (q.meta.lang === b.meta.lang) - (p.meta.lang === b.meta.lang))) { const n = x.byCode.get(c); if (n) return n.n; } return ""; };
+    list = [...new Set(all.filter(n => n.c[0] !== "S" && n.c.length > L && (!code || n.c.startsWith(code))).map(n => n.c.slice(0, L)))].map(c => ({ c, n: names(c), f: "", t: "", p: code || "" }));
+  }
+  const seen = new Map(); list.forEach(n => { const c = seen.get(n.c); if (!c || (!n.t && c.t)) seen.set(n.c, n); });
+  return [...seen.values()].sort((a, b) => a.c < b.c ? -1 : 1);
+}
+function treeNodeHTML(b, n, date, onlyValid) {
+  const leaf = n.c.length >= 4 && (n.c.length === leafDigits(b) || (n.c.length > 4 && b.meta.kind === "tnved"));
+  const ind = n.c.length > 4 ? dashLevel(n.n) : 0, note = b.meta.notes?.[n.c];
+  return `<li data-c="${esc(n.c)}"><div class="node" ${leaf ? "" : `onclick="toggleTree(this)"`} id="tn-${esc(n.c)}"><span class="c">${leaf ? "" : "▸ "}${fmtCode(n.c, b.meta)}</span><span style="padding-left:${ind * 10}px">${refsHTML(n.n)}${n.r ? ` <span class="small muted">${rateHTML(n.r)}</span>` : ""}${n.u && n.u !== "–" ? ` <span class="tag">${esc(n.u)}</span>` : ""}${n.t ? ` <span class="tag warn">до ${iso2dmy(n.t)}</span>` : ""}</span></div>${note ? `<details><summary class="small muted" style="cursor:pointer">Примечания</summary><div class="note">${esc(note)}</div></details>` : ""}</li>`;
+}
+function curTreeBase() { return BASES.get($("#t-base").value); }
+function renderTreeRoot() {
+  const b = curTreeBase(), date = $("#f-date").value || todayISO(), ov = $("#t-valid").checked;
+  if (!b) { $("#tree").innerHTML = '<div class="alert warn"><b>Нет баз</b>Подключите базу на вкладке «Базы данных».</div>'; $("#t-info").innerHTML = ""; return; }
+  $("#t-info").innerHTML = b.meta.warning ? `<div class="alert warn small">${esc(b.meta.warning)}</div>` : "";
+  $("#tree").innerHTML = `<ul>${children(b, "", date, ov).map(n => treeNodeHTML(b, n, date, ov)).join("")}</ul>`;
+}
+function toggleTree(el) {
+  const li = el.parentElement, ex = li.querySelector(":scope>ul"); if (ex) { ex.remove(); el.querySelector(".c").textContent = el.querySelector(".c").textContent.replace("▾", "▸"); return; }
+  const b = curTreeBase(), date = $("#f-date").value || todayISO(), ov = $("#t-valid").checked, ch = children(b, li.dataset.c, date, ov);
+  let html = "";
+  if (b.meta.kind === "tnved" && li.dataset.c.length === 4) {   // строки-заголовки без кода восстанавливаются из пути
+    const st = [];
+    for (const n of ch) {
+      const P = n.path ? n.path.split(" → ") : [], L = dashLevel(n.n);
+      for (let j = 0; j < P.length; j++) if (st[j] !== P[j]) { html += `<li><div class="node" style="cursor:default"><span class="c"></span><span class="muted" style="padding-left:${(j + 1) * 10}px">${"– ".repeat(j + 1)}${esc(P[j])}:</span></div></li>`; st[j] = P[j]; st.length = j + 1; }
+      if (L) { st[L - 1] = stripDash(n.n); st.length = L; }
+      html += treeNodeHTML(b, n, date, ov);
+    }
+  } else html = ch.map(n => treeNodeHTML(b, n, date, ov)).join("");
+  li.insertAdjacentHTML("beforeend", `<ul>${html || '<li class="small muted">нет вложенных позиций</li>'}</ul>`);
+  el.querySelector(".c").textContent = el.querySelector(".c").textContent.replace("▸", "▾");
+}
+function openTree(head, focus, baseId) {
+  showPage("tree");
+  const pref = (baseId && BASES.get(baseId)) || [...BASES.values()].find(b => REG[b.meta.id]?.enabled !== false && isRU(b) && b.byCode.has(head)) || [...BASES.values()].find(b => b.byCode.has(head));
+  if (pref) $("#t-base").value = pref.meta.id;
+  renderTreeRoot(); const b = curTreeBase(); if (!b) return;
+  const g = head.slice(0, 2), path = [];
+  const gn = b.byCode.get(g); if (gn?.p) path.push(gn.p); path.push(g); if (head.length >= 4) path.push(head.slice(0, 4));
+  if (b.meta.kind === "hs" && focus && focus.length > 6) path.push(focus.slice(0, 6));
+  for (const c of path) { const el = document.getElementById("tn-" + c); if (el && !el.parentElement.querySelector(":scope>ul")) toggleTree(el); }
+  const t = document.getElementById("tn-" + (focus || head)); if (t) { t.scrollIntoView({ block: "center" }); t.style.background = "#faf3d1"; }
+}
+function treeSearch() {
+  const q = $("#t-q").value.trim(); if (!q) { renderTreeRoot(); return; }
+  if (/^\d{2,10}$/.test(q.replace(/\s/g, ""))) { const c = q.replace(/\s/g, ""); openTree(c.slice(0, 4), c.length > 4 ? c : undefined); return; }
+  const b = curTreeBase(); if (!b) return; const date = $("#f-date").value || todayISO();
+  const hits = bm25(b, tokenize(q).map(t => [t, 1]), $("#t-valid").checked ? date : null).slice(0, 60);
+  $("#tree").innerHTML = `<ul class="list">${hits.map(h => `<li class="item"><div class="title"><span class="code">${fmtCode(h.n.c, b.meta)}</span><a onclick="openTree('${h.n.c.slice(0, 4)}','${h.n.c}')">${esc(stripDash(h.n.n))}</a></div><div class="ctx">${esc([headName(b, h.n.c), h.n.path].filter(Boolean).join(" › ").slice(0, 260))}</div></li>`).join("") || '<li class="muted">Ничего не найдено</li>'}</ul>`;
+}
+function quickCode(q) { q = (q || "").trim(); if (!q) return; if (/^\d[\d\s]{1,12}$/.test(q)) { const c = q.replace(/\s/g, ""); openTree(c.slice(0, 4), c.length > 4 ? c : undefined); } else { showPage("tree"); $("#t-q").value = q; treeSearch(); } }
+
+/* ---------------- журнал ---------------- */
+async function renderHistory() {
+  const h = (await DB.all("history")).sort((a, b) => b.id - a.id);
+  $("#h-list").innerHTML = h.length ? `<ul class="list">${h.map(r => `<li class="item"><div class="meta"><span>${new Date(r.ts).toLocaleString("ru")}</span><span>${esc(r.provider ? PROVIDERS[r.provider]?.title + " · " + r.model : "локальный поиск")}</span></div>
+    <div class="title">${r.decision?.code ? `<span class="code">${fmtCode(r.decision.code)}</span>` : ""}${esc((r.form.desc || r.form.name || "").slice(0, 160))}</div>
+    <div class="tags">${r.decision ? `<span class="tag ${r.decision.ok ? "ok" : "err"}">${esc(r.decision.verify || "")}</span><span class="tag">${esc(r.decision.confidence || "")}</span>` : `<span class="tag">топ: ${esc((r.top || []).slice(0, 3).join(", "))}</span>`}</div>
+    <div class="small"><a onclick="restoreHistory(${r.id})">Повторить</a> · <a onclick="mdHistory(${r.id})">Скачать .md</a></div></li>`).join("")}</ul>` : '<p class="muted">Журнал пуст.</p>';
+}
+async function restoreHistory(id) { const r = (await DB.all("history")).find(x => x.id === id); if (!r) return; const f = r.form; ["desc", "name", "mat", "func", "prin", "state"].forEach(k => $("#f-" + k).value = f[k] || ""); $("#f-dir").value = f.dir; $("#f-date").value = f.date; showPage("classify"); }
+async function mdHistory(id) { const r = (await DB.all("history")).find(x => x.id === id); if (r) download("классификация_" + (r.decision?.code || r.id) + ".md", reportMD(r), "text/markdown"); }
+async function exportHistory(kind) {
+  const h = await DB.all("history");
+  if (kind === "json") return download("журнал_тнвэд.json", JSON.stringify(h, null, 1), "application/json");
+  const q = s => '"' + String(s ?? "").replace(/"/g, '""') + '"';
+  download("журнал_тнвэд.csv", "﻿" + ["Дата;Описание;Код;Уверенность;Проверка;Нейросеть;Модель;Базы"].concat(h.map(r => [r.ts, r.form.desc, r.decision?.code, r.decision?.confidence, r.decision?.verify, r.provider, r.model, r.bases.join(" ")].map(q).join(";"))).join("\n"), "text/csv");
+}
+async function clearHistory() { if (confirm("Очистить журнал?")) { await DB.clear("history"); renderHistory(); } }
+
+/* ---------------- общая логика ---------------- */
+function fillProviders() {
+  const sel = $("#f-provider"), cur = sel.value || LS.get("tnved.provider", "ollama");
+  sel.innerHTML = Object.entries(PROVIDERS).map(([id, P]) => { const c = pcfg(id), ready = (!P.key || KEYS[id]) && c.model; return `<option value="${id}">${ready ? "● " : "○ "}${esc(P.title)}</option>`; }).join("");
+  sel.value = cur; provHint();
+}
+function provHint() { const id = $("#f-provider").value, P = PROVIDERS[id], c = pcfg(id); LS.set("tnved.provider", id); const ready = (!P.key || KEYS[id]) && c.model; $("#prov-hint").innerHTML = ready ? "Модель: " + esc(c.model.replace("{folder}", c.folder || "…")) : `Не настроено — <a data-page="llm" onclick="showPage('llm')">настроить</a>`; }
+function fillBasesUI() {
+  const en = [...BASES.values()];
+  $("#f-bases").innerHTML = en.length ? en.map(b => `<label><input type="checkbox" value="${esc(b.meta.id)}" ${REG[b.meta.id]?.enabled !== false ? "checked" : ""} ${REG[b.meta.id]?.enabled === false ? "disabled" : ""}><span>${esc(b.meta.title)}<br><span class="hint">${b.nodes.length.toLocaleString("ru")} записей · версия ${esc(iso2dmy(b.meta.version) || b.meta.version)}</span></span></label>`).join("") : '<div class="hint">Нет баз. <a onclick="showPage(\'bases\')">Подключить</a></div>';
+  const tg = $("#f-target"), curT = tg.value || "ru";
+  tg.innerHTML = `<option value="ru">ТН ВЭД ЕАЭС (10 знаков)</option>` + en.filter(b => !isRU(b) && REG[b.meta.id]?.enabled !== false).map(b => `<option value="${esc(b.meta.id)}">${esc(b.meta.title)}</option>`).join("");
+  tg.value = [...tg.options].some(o => o.value === curT) ? curT : "ru";
+  const tb = $("#t-base"), curB = tb.value; tb.innerHTML = en.map(b => `<option value="${esc(b.meta.id)}">${esc(b.meta.title)}</option>`).join(""); if (curB && BASES.has(curB)) tb.value = curB;
+  const ru = en.filter(b => isRU(b) && REG[b.meta.id]?.enabled !== false);
+  $("#tb-status").textContent = en.length ? `Баз: ${en.length} · ТН ВЭД: ${ru.map(b => b.meta.id + " " + (iso2dmy(b.meta.version) || b.meta.version)).join(", ") || "нет"}` : "Базы не подключены";
+  const al = [];
+  if (location.protocol === "file:") al.push(["info", "Страница открыта с диска", "Автозагрузка из папки data/ недоступна. Импортируйте файлы data/*.json на вкладке «Базы данных» (можно выбрать все сразу) или откройте страницу через GitHub Pages / локальный веб-сервер."]);
+  if (!ru.length) al.push(["warn", "Не подключены базы ТН ВЭД ЕАЭС", "Подбор 10-значных кодов невозможен. Загрузите базу ФНС и/или TWS на вкладке «Базы данных»."]);
+  else if (ru.every(b => (b.meta.version || "") < new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10))) al.push(["warn", "Справочник ТН ВЭД может быть устаревшим", "Версии подключённых баз: " + ru.map(b => b.meta.id + " — " + (iso2dmy(b.meta.version) || b.meta.version)).join("; ") + ". Подключите актуальную выгрузку (TWS) и сверяйте с ЕТТ ЕАЭС."]);
+  $("#env-alerts").innerHTML = al.map(([c, t, x]) => `<div class="alert ${c}"><b>${esc(t)}</b>${esc(x)}</div>`).join("");
+}
+function refreshAll() { fillBasesUI(); renderBases(); if (!$("#p-tree").classList.contains("hidden")) renderTreeRoot(); }
+function showPage(p) {
+  $$(".page").forEach(s => s.classList.add("hidden")); $("#p-" + p).classList.remove("hidden");
+  $$("nav.main a").forEach(a => a.classList.toggle("active", a.dataset.page === p));
+  if (p === "bases") renderBases(); if (p === "llm") renderLLM(); if (p === "history") renderHistory(); if (p === "tree" && !$("#tree").innerHTML) renderTreeRoot();
+  history.replaceState(null, "", "#" + p); window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => { const a = e.target.closest("[data-page]"); if (a && a.tagName === "A") { e.preventDefault(); showPage(a.dataset.page); } });
+$("#f-provider").addEventListener("change", provHint);
+$("#t-base").addEventListener("change", renderTreeRoot); $("#t-valid").addEventListener("change", renderTreeRoot);
+$("#t-q").addEventListener("keydown", e => { if (e.key === "Enter") treeSearch(); });
+$("#f-desc").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) runClassify(); });
+(async function init() {
+  $("#f-date").value = todayISO(); $("#foot-ver").textContent = "Версия " + APP_VERSION;
+  $("#run-note").textContent = "Ctrl+Enter — запуск";
+  fillProviders(); loadSyn();
+  try { await autoload(); } catch (e) { console.error(e); toast("Ошибка загрузки баз: " + e.message, 8000); }
+  fillBasesUI();
+  const h = location.hash.slice(1); if (h && $("#p-" + h)) showPage(h);
+})();
+</script>
+</body>
+</html>
