@@ -273,7 +273,9 @@ def build(pdf_dir, out):
     json.dump(obj, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     leaves = sum(1 for n in nodes if len(n[0]) == 10)
     print(f"  -> {p}: {os.path.getsize(p)/1e6:.2f} MB; групп {len(groups_meta)}, записей {len(nodes)}, 10-значных {leaves}, проблем {len(problems)}")
-    return {"file": "tnved_eec.json", "id": "eec_tnved", "title": obj["title"], "version": ver, "count": len(nodes)}
+    import hashlib
+    return {"file": "tnved_eec.json", "id": "eec_tnved", "title": obj["title"], "version": ver, "count": len(nodes),
+            "sha": hashlib.sha1(open(p, "rb").read()).hexdigest()[:12]}
 
 
 if __name__ == "__main__":

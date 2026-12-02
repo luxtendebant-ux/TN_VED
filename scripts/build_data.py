@@ -32,7 +32,9 @@ def save(out, name, obj):
     with open(p, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
     print(f"  -> {p}: {os.path.getsize(p)/1e6:.2f} MB, {len(obj['nodes'])} записей")
-    return {"file": name, "id": obj["id"], "title": obj["title"], "version": obj.get("version"), "count": len(obj["nodes"])}
+    import hashlib
+    return {"file": name, "id": obj["id"], "title": obj["title"], "version": obj.get("version"), "count": len(obj["nodes"]),
+            "sha": hashlib.sha1(open(p, "rb").read()).hexdigest()[:12]}
 
 
 def dmy2iso(s):

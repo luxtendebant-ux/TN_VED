@@ -1293,8 +1293,9 @@ async function autoload() {
     for (const b of man?.bases || []) {
       if (!want(b.id)) continue;
       const cur = BASES.get(b.id), fromData = !cur || (REG[b.id]?.origin || "").startsWith("data/");
-      if (!cur || (fromData && b.version && b.version !== cur.meta.version)) {
-        try { for (const o of await fetchToBases(DATA_DIR() + b.file, false)) await registerBase(o, "data/" + b.file); if (cur) toast("Обновлена база " + b.id + " до версии " + b.version); }
+      const changed = fromData && ((b.version && b.version !== cur?.meta.version) || (b.sha && b.sha !== REG[b.id]?.sha));
+      if (!cur || changed) {
+        try { for (const o of await fetchToBases(DATA_DIR() + b.file, false)) await registerBase(o, "data/" + b.file); if (b.sha) { REG[b.id].sha = b.sha; saveReg(); } if (cur) toast("Обновлена база " + b.id + " (" + (b.version || "") + ")"); }
         catch (e) { console.warn(e); }
       }
     }
