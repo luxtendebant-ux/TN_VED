@@ -1464,7 +1464,7 @@ function variantsTable(vs, f, tgt) {
       <td><span class="code">${fmtCode(v.code, base)}</span>${v.code === topCode ? '<br><span class="tag ok">основной</span>' : ""}${v.ok ? "" : '<br><span class="tag err">не подтверждён</span>'}<div class="small">${linksFor(v.code, tgt.ru, tgt.ru ? "" : tgt.base.meta.id)}</div></td>
       <td class="small">${refsHTML(v.text || "")}${v.why ? `<div class="muted" style="margin-top:3px">${esc(v.why)}</div>` : ""}${(v.basis || []).length ? `<div style="margin-top:3px"><b>Документы:</b> ${esc(v.basis.join("; "))}</div>` : ""}</td>
       <td class="num"><b style="font-size:18px">${v.p}%</b>${v.docShift ? `<div class="small muted">${v.docShift > 0 ? "+" : ""}${v.docShift} по документам</div>` : ""}<div class="pbar"><i style="width:${v.p}%"></i></div></td>
-      <td class="num small">${st ? `${fmtUSD(st.usd)}${share !== null ? `<br>${share}% среди вариантов` : ""}${st.usd && st.usd === maxU && h6.size > 1 ? '<br><span class="tag navy">чаще всего</span>' : ""}` : "—"}</td>
+      <td class="num small">${st ? `${fmtUSD(st.usd)}${share !== null ? `<br>${share}% среди вариантов` : ""}${vs.filter(x => x.code.slice(0, 6) === v.code.slice(0, 6)).length > 1 ? `<br><span class="muted">общий для ГС ${v.code.slice(0, 4)} ${v.code.slice(4, 6)}</span>` : ""}${st.usd && st.usd === maxU && h6.size > 1 ? '<br><span class="tag navy">чаще всего</span>' : ""}` : "—"}</td>
       <td class="rate small">${esc(v.rate?.text || "—")}${v.rate?.conditional ? '<div class="muted">ставка зависит от характеристик товара (позиция «из»)</div>' : ""}</td></tr>`;
   }).join("");
   const S = EXTRA.stats;
