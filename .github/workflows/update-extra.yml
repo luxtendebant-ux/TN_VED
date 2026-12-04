@@ -1,0 +1,33 @@
+name: Обновление Пояснений ЕЭК, вывозных пошлин, документов
+on:
+  schedule:
+    - cron: "41 4 * * 1"        # еженедельно, понедельник 04:41 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: update-data, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get install -y poppler-utils
+      - name: Пояснения к ТН ВЭД ЕАЭС (PDF ЕЭК, загрузка заново) → data/psn/
+        continue-on-error: true
+        run: python scripts/build_psn.py --pdf-dir psn_pdf --out data
+      - name: Вывозные пошлины (ПП РФ № 2068) → data/export_duties_ru.json
+        continue-on-error: true      # при недоступности источника сохраняется прежний файл
+        run: python scripts/build_export.py --out data
+      - name: Официальные документы (docs_src/) → data/docs_official.json
+        run: python scripts/build_docs.py
+      - name: Коммит изменений
+        run: |
+          git config user.name "tnved-bot"
+          git config user.email "tnved-bot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Обновление Пояснений/пошлин/документов $(date -u +%F)"
+          git push
+          git push origin HEAD:gh-pages --force

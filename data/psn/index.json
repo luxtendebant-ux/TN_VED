@@ -1,0 +1,390 @@
+{
+"format": "tnved-psn-index/1",
+"built": "2026-12-04",
+"groups": {
+"01": {
+"headings": 6,
+"chars": 7385
+},
+"02": {
+"headings": 10,
+"chars": 15837
+},
+"03": {
+"headings": 8,
+"chars": 39492
+},
+"04": {
+"headings": 10,
+"chars": 20207
+},
+"05": {
+"headings": 9,
+"chars": 22263
+},
+"06": {
+"headings": 4,
+"chars": 8452
+},
+"07": {
+"headings": 12,
+"chars": 21615
+},
+"08": {
+"headings": 13,
+"chars": 20687
+},
+"09": {
+"headings": 9,
+"chars": 17906
+},
+"10": {
+"headings": 8,
+"chars": 10692
+},
+"11": {
+"headings": 9,
+"chars": 22465
+},
+"12": {
+"headings": 14,
+"chars": 30901
+},
+"13": {
+"headings": 2,
+"chars": 22128
+},
+"14": {
+"headings": 2,
+"chars": 19643
+},
+"15": {
+"headings": 21,
+"chars": 64605
+},
+"16": {
+"headings": 5,
+"chars": 19239
+},
+"17": {
+"headings": 4,
+"chars": 19356
+},
+"18": {
+"headings": 6,
+"chars": 9919
+},
+"19": {
+"headings": 5,
+"chars": 29189
+},
+"20": {
+"headings": 9,
+"chars": 28495
+},
+"21": {
+"headings": 5,
+"chars": 29226
+},
+"22": {
+"headings": 9,
+"chars": 25234
+},
+"23": {
+"headings": 9,
+"chars": 25391
+},
+"24": {
+"headings": 3,
+"chars": 7350
+},
+"25": {
+"headings": 29,
+"chars": 65508
+},
+"26": {
+"headings": 21,
+"chars": 27781
+},
+"27": {
+"headings": 16,
+"chars": 39769
+},
+"28": {
+"headings": 49,
+"chars": 339048
+},
+"29": {
+"headings": 42,
+"chars": 365622
+},
+"30": {
+"headings": 6,
+"chars": 51187
+},
+"31": {
+"headings": 4,
+"chars": 19459
+},
+"32": {
+"headings": 15,
+"chars": 82080
+},
+"33": {
+"headings": 7,
+"chars": 27952
+},
+"34": {
+"headings": 7,
+"chars": 40231
+},
+"35": {
+"headings": 7,
+"chars": 31066
+},
+"36": {
+"headings": 6,
+"chars": 20556
+},
+"37": {
+"headings": 7,
+"chars": 18451
+},
+"38": {
+"headings": 26,
+"chars": 140076
+},
+"39": {
+"headings": 26,
+"chars": 111600
+},
+"40": {
+"headings": 17,
+"chars": 71159
+},
+"41": {
+"headings": 11,
+"chars": 31263
+},
+"42": {
+"headings": 5,
+"chars": 19908
+},
+"43": {
+"headings": 4,
+"chars": 12172
+},
+"44": {
+"headings": 21,
+"chars": 78983
+},
+"45": {
+"headings": 4,
+"chars": 9758
+},
+"46": {
+"headings": 2,
+"chars": 13021
+},
+"47": {
+"headings": 7,
+"chars": 13782
+},
+"48": {
+"headings": 22,
+"chars": 103498
+},
+"49": {
+"headings": 11,
+"chars": 39011
+},
+"50": {
+"headings": 7,
+"chars": 61663
+},
+"51": {
+"headings": 13,
+"chars": 25565
+},
+"52": {
+"headings": 12,
+"chars": 22230
+},
+"53": {
+"headings": 10,
+"chars": 24018
+},
+"54": {
+"headings": 8,
+"chars": 23096
+},
+"55": {
+"headings": 16,
+"chars": 20076
+},
+"56": {
+"headings": 9,
+"chars": 41280
+},
+"57": {
+"headings": 5,
+"chars": 15114
+},
+"58": {
+"headings": 11,
+"chars": 55136
+},
+"59": {
+"headings": 11,
+"chars": 40824
+},
+"60": {
+"headings": 6,
+"chars": 17913
+},
+"61": {
+"headings": 17,
+"chars": 43353
+},
+"62": {
+"headings": 17,
+"chars": 34576
+},
+"63": {
+"headings": 10,
+"chars": 28594
+},
+"64": {
+"headings": 6,
+"chars": 23375
+},
+"65": {
+"headings": 6,
+"chars": 16556
+},
+"66": {
+"headings": 3,
+"chars": 7609
+},
+"67": {
+"headings": 4,
+"chars": 10556
+},
+"68": {
+"headings": 15,
+"chars": 53482
+},
+"69": {
+"headings": 13,
+"chars": 47044
+},
+"70": {
+"headings": 19,
+"chars": 81839
+},
+"71": {
+"headings": 18,
+"chars": 76554
+},
+"72": {
+"headings": 29,
+"chars": 112307
+},
+"73": {
+"headings": 26,
+"chars": 90635
+},
+"74": {
+"headings": 16,
+"chars": 40042
+},
+"75": {
+"headings": 8,
+"chars": 20927
+},
+"76": {
+"headings": 16,
+"chars": 28204
+},
+"78": {
+"headings": 4,
+"chars": 12498
+},
+"79": {
+"headings": 6,
+"chars": 16308
+},
+"80": {
+"headings": 4,
+"chars": 11824
+},
+"81": {
+"headings": 13,
+"chars": 31374
+},
+"82": {
+"headings": 14,
+"chars": 52433
+},
+"83": {
+"headings": 11,
+"chars": 37879
+},
+"84": {
+"headings": 85,
+"chars": 718844
+},
+"85": {
+"headings": 45,
+"chars": 297992
+},
+"86": {
+"headings": 9,
+"chars": 47684
+},
+"87": {
+"headings": 16,
+"chars": 77891
+},
+"88": {
+"headings": 5,
+"chars": 15267
+},
+"89": {
+"headings": 8,
+"chars": 17215
+},
+"90": {
+"headings": 32,
+"chars": 313414
+},
+"91": {
+"headings": 14,
+"chars": 58121
+},
+"92": {
+"headings": 7,
+"chars": 35533
+},
+"93": {
+"headings": 7,
+"chars": 20828
+},
+"94": {
+"headings": 6,
+"chars": 38158
+},
+"95": {
+"headings": 6,
+"chars": 37089
+},
+"96": {
+"headings": 20,
+"chars": 66088
+},
+"97": {
+"headings": 6,
+"chars": 20070
+}
+}
+}

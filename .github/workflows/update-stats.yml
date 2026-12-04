@@ -1,0 +1,27 @@
+name: Обновление статистики (UN Comtrade, зеркальная)
+on:
+  schedule:
+    - cron: "23 5 3 * *"        # ежемесячно, 3-го числа 05:23 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: update-data, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Статистика импорта/экспорта РФ по HS6 → data/stats_ru_mirror.json
+        continue-on-error: true
+        run: python scripts/build_stats.py --out data
+      - name: Коммит изменений
+        run: |
+          git config user.name "tnved-bot"
+          git config user.email "tnved-bot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Обновление статистики $(date -u +%F)"
+          git push
+          git push origin HEAD:gh-pages --force
