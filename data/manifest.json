@@ -1,6 +1,6 @@
 {
  "format": "tnved-manifest/1",
- "updated": "2026-12-04",
+ "updated": "2026-12-05",
  "bases": [
   {
    "file": "hs_wco.json",
@@ -8,15 +8,15 @@
    "title": "Гармонизированная система (HS 2022), 6 знаков, англ.",
    "version": "HS 2022",
    "count": 6940,
-   "sha": "a91d067b8e25"
+   "sha": "ee00022bc429"
   },
   {
    "file": "hts_us.json",
    "id": "us_hts",
    "title": "США — Harmonized Tariff Schedule (USITC)",
-   "version": "2026-12-03",
+   "version": "2026-12-05",
    "count": 29861,
-   "sha": "cb36a05c2125"
+   "sha": "04c25e23d7e1"
   },
   {
    "file": "tnved_eec.json",
@@ -24,7 +24,7 @@
    "title": "ТН ВЭД ЕАЭС и ЕТТ ЕАЭС — полный текст (PDF ЕЭК, восстановлен)",
    "version": "2026-11-01",
    "count": 18306,
-   "sha": "ade06a0ecdde"
+   "sha": "a8b2c3d6b75e"
   },
   {
    "file": "tnved_fns.json",
@@ -32,18 +32,16 @@
    "title": "ТН ВЭД ЕАЭС — классификатор ФНС России (TNVED.ZIP)",
    "version": "2023-09-15",
    "count": 14394,
-   "sha": "e7980acb7e21"
+   "sha": "94a03145495b"
   },
   {
    "file": "tnved_tws.json",
    "id": "tws_tnved",
    "title": "ТН ВЭД ЕАЭС — действующие коды и ставки (TWS.BY, ежедневная выгрузка)",
-   "version": "2026-12-04",
+   "version": "2026-12-05",
    "count": 13294,
-   "sha": "7281ed03311b"
+   "sha": "2474faca60cf"
   }
  ],
- "errors": [
-  "us: HTTP Error 403: Forbidden"
- ]
+ "errors": []
 }
