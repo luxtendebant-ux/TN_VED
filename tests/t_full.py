@@ -37,7 +37,7 @@ async def main():
             dec=await pg.inner_text("#ai-out .decision"); rep("Подбор с нейросетью (имитация Ollama на localhost)", "9027 10 100 0" in dec and "ПРОВЕРЕНО ПО БАЗЕ" in dec.upper(), dec.replace("\n"," "))
             rt=await pg.inner_text("#ai-out"); rep("Ставка в заключении", "Ввозная пошлина" in rt, rt[rt.find("Ввозная пошлина"):][:60])
             await pg.click("text=Копировать"); await pg.wait_for_timeout(300); clip=await pg.evaluate("navigator.clipboard.readText()")
-            rep("Копирование заключения", "Проект классификации" in clip, clip[:60])
+            rep("Копирование заключения", "Заключение по классификации" in clip, clip[:60])
             async with pg.expect_download() as d: await pg.click("#ai-out button:has-text('Скачать .md')")
             dl=await d.value; rep("Скачивание заключения .md", dl.suggested_filename.endswith(".md"), dl.suggested_filename)
         except Exception as e: rep("Подбор с нейросетью (имитация Ollama на localhost)", False, e)

@@ -175,7 +175,7 @@ footer.foot p,footer.foot li{font-size:14px;color:#dfe3e8} footer.foot ul{list-s
 <section id="p-classify" class="page">
   <div class="crumbs"><a data-page="classify">Главная</a> › Подбор кода</div>
   <h1 class="page">Подбор кода по описанию товара</h1>
-  <p class="lead">Порядок анализа: 1) Qwen3.8 классифицирует товар по номенклатуре (ОПИ, примечания, Пояснения ЕЭК); 2) результат сверяется с официальными документами (письма и разъяснения ФТС России, решения ЕЭК, законодательство РФ); 3) коды проверяются по базе — действие на дату, ставки пошлин, статистика. Результат — до 5 кодов с вероятностью в %. Коды вне справочника отклоняются автоматически.</p>
+  <p class="lead">Qwen3.8 классифицирует товар по ОПИ с обязательным учётом примечаний, Пояснений ЕЭК, Разъяснений ФТС России (приказ № 995 в ред. № 641) и загруженных документов; итоговая проверка выдаёт <b>один код</b> с достоверностью в %, частотой использования и ставкой пошлины. При объективных сомнениях — ещё два близких варианта с пояснениями.</p>
   <div id="env-alerts"></div>
   <div class="layout">
     <aside class="side">
@@ -216,7 +216,7 @@ footer.foot p,footer.foot li{font-size:14px;color:#dfe3e8} footer.foot ul{list-s
       </form>
       <ul class="steps hidden" id="steps"></ul>
       <div id="ai-out"></div>
-      <div id="res-out"></div>
+      <details id="res-wrap" class="more"><summary>Справочно: результаты поиска по справочникам</summary><div id="res-out"></div></details>
     </div>
   </div>
 </section>
@@ -238,12 +238,18 @@ footer.foot p,footer.foot li{font-size:14px;color:#dfe3e8} footer.foot ul{list-s
   <h1 class="page">Официальные документы для анализа</h1>
   <p class="lead">После классификации по номенклатуре Qwen3.8 сверяет результат с этими документами. В анализ допускаются только официальные источники: тексты ЕЭК (ТН ВЭД, ОПИ, Пояснения, решения о классификации), письма и разъяснения ФТС России и иных государственных органов, действующие акты РФ, судебные акты. Статьи, обзоры и консультации в анализ не включаются.</p>
   <div class="alert info"><b>Иерархия источников</b>1) ТН ВЭД ЕАЭС, ОПИ, примечания (Решение Совета ЕЭК № 80 от 14.09.2021 с изм.) → 2) Пояснения к ТН ВЭД ЕАЭС (Рек. Коллегии ЕЭК № 21 от 07.11.2017 с изм.), решения и разъяснения ЕЭК по классификации → 3) классификационные решения и письма ФТС России, предварительные решения → 4) судебные акты. Документ более низкого уровня не может противоречить более высокому; при противоречии — предупреждение.</div>
-  <h2>Документы в анализе</h2>
+  <h2>Обязательные правила (встроены, учитываются при каждом подборе)</h2>
+  <div id="d-rules"></div>
+  <h2>Мои инструкции для нейросети</h2>
+  <div class="panel"><p class="small muted">Включаются во все запросы как обязательные к учёту, если не противоречат ТН ВЭД ЕАЭС, ОПИ, примечаниям и законодательству.</p>
+    <textarea id="d-instr" style="min-height:120px" placeholder="Например: при неполном описании указывать, какие сведения запросить у поставщика; учитывать классификационные решения нашей компании…"></textarea>
+    <div class="btns"><button class="btn small" onclick="LS.set('tnved.instr', $('#d-instr').value); toast('Инструкции сохранены')">Сохранить</button></div></div>
+  <h2>Загруженные документы</h2>
   <div id="d-list"></div>
   <h2>Загрузить документ</h2>
-  <div class="panel"><p class="small muted">Форматы: RTF, DOCX, TXT, HTML, PDF (с текстовым слоем). Текст хранится только в этом браузере (IndexedDB).</p>
+  <div class="panel"><p class="small muted">Форматы: Word (DOCX, DOC), PDF (с текстовым слоем), RTF, ODT, XML, TXT, HTML, CSV, JSON. Текст хранится в этом браузере (IndexedDB) и сохраняется между сеансами. Вид «Инструкция пользователя» включается во все запросы к нейросети.</p>
     <div class="grid2">
-      <div class="field"><label for="d-file">Файл(ы)</label><input type="file" id="d-file" multiple accept=".rtf,.docx,.txt,.htm,.html,.pdf"></div>
+      <div class="field"><label for="d-file">Файл(ы)</label><input type="file" id="d-file" multiple accept=".rtf,.doc,.docx,.odt,.pdf,.xml,.txt,.md,.csv,.json,.htm,.html"></div>
       <div class="field"><label for="d-type">Вид документа</label><select id="d-type"></select></div>
       <div class="field"><label for="d-issuer">Орган</label><input type="text" id="d-issuer" placeholder="ФТС России"></div>
       <div class="field"><label for="d-req">Реквизиты (номер, дата)</label><input type="text" id="d-req" placeholder="Письмо от 00.00.2026 № 00-00/00000"></div>
@@ -306,8 +312,9 @@ footer.foot p,footer.foot li{font-size:14px;color:#dfe3e8} footer.foot ul{list-s
     <div class="field"><label for="proxy-url">Адрес прокси</label><input type="url" id="proxy-url" placeholder="https://tnved-proxy.<аккаунт>.workers.dev"></div>
     <div class="btns"><button class="btn small" onclick="saveProxy()">Сохранить</button></div></div>
   <h2>Ожидание ответа</h2>
-  <div class="panel"><div class="field" style="max-width:320px"><label for="llm-timeout">Таймаут одного запроса, секунд <span class="sub">(локальным моделям на CPU — 600 и более)</span></label><input type="number" id="llm-timeout" min="30" max="3600" value="600"></div>
-    <div class="btns"><button class="btn small" onclick="LS.set('tnved.timeout', Math.max(30, +$('#llm-timeout').value || 300)); toast('Сохранено')">Сохранить</button></div></div>
+  <div class="panel"><div class="grid2"><div class="field"><label for="llm-timeout">Общий предел одного запроса, секунд</label><input type="number" id="llm-timeout" min="30" max="3600" value="600"></div>
+    <div class="field"><label for="llm-idle">Обрыв при молчании сервиса, секунд <span class="sub">(нет данных в потоке — повтор запроса)</span></label><input type="number" id="llm-idle" min="20" max="1800" value="180"></div></div>
+    <div class="btns"><button class="btn small" onclick="LS.set('tnved.timeout', Math.max(30, +$('#llm-timeout').value || 600)); LS.set('tnved.idle', Math.max(20, +$('#llm-idle').value || 180)); toast('Сохранено')">Сохранить</button><button class="btn small sec" onclick="LLMCACHE.clear(); DB.clear('cache').then(() => toast('Кэш ответов очищен'))">Очистить кэш ответов</button></div></div>
   <h2>Системная инструкция для нейросети</h2>
   <div class="panel"><textarea id="sys-prompt" style="min-height:260px;font-family:var(--mono);font-size:13px"></textarea>
     <div class="btns" style="margin-top:8px"><button class="btn small" onclick="saveSysPrompt()">Сохранить</button><button class="btn small sec" onclick="resetSysPrompt()">Вернуть по умолчанию</button></div></div>
@@ -325,20 +332,20 @@ footer.foot p,footer.foot li{font-size:14px;color:#dfe3e8} footer.foot ul{list-s
 <section id="p-method" class="page hidden">
   <div class="crumbs"><a data-page="classify">Главная</a> › Методика</div>
   <h1 class="page">Методика и ограничения</h1>
-  <div class="panel"><h3 style="margin-top:0">Алгоритм (версия 2.0)</h3>
+  <div class="panel"><h3 style="margin-top:0">Алгоритм (версия 3.0)</h3>
   <ol>
-    <li><b>Направление.</b> Пользователь обязательно выбирает «Импорт» или «Экспорт»; без выбора подбор не запускается. От направления зависят ставка пошлины и статистика; на классификацию оно не влияет.</li>
-    <li><b>Qwen3.8 — анализ описания.</b> Существенные признаки (материал, функция, принцип действия, обработка, комплектность), родовое название, неоднозначности, вероятные товарные позиции.</li>
-    <li><b>Поиск по справочникам (локально).</b> BM25 с русской морфологией и нечётким сравнением; добавляются строки названных позиций.</li>
-    <li><b>Qwen3.8 — номенклатура: товарная позиция (ОПИ 1–5).</b> Тексты позиций-кандидатов, примечания к разделам и группам, Пояснения ЕЭК к позициям. Ответ — позиция, вероятности позиций, применённые примечания и положения Пояснений, отклонённые позиции.</li>
-    <li><b>Qwen3.8 — номенклатура: подсубпозиция (ОПИ 6).</b> Полная структура позиции (все уровни, включая строки без кода), примечания к субпозициям, Пояснения. Ответ — до 5 кодов с вероятностями. Ставки пошлин нейросети не передаются, чтобы не влиять на выбор.</li>
-    <li><b>Официальные документы.</b> Поиск фрагментов загруженных официальных документов (ОПИ и Пояснения к ним; письма и разъяснения ФТС России, решения ЕЭК, акты РФ) по терминам товара, кодам-кандидатам и применённым ОПИ. Qwen3.8 корректирует вероятности только при прямом основании и с указанием реквизитов. Неофициальные и утратившие силу документы исключаются.</li>
-    <li><b>База.</b> Каждый код: действие на дату, наличие в базах ЕЭК/TWS; ставка ввоза (ЕТТ ЕАЭС с примечаниями на дату) или вывоза (ПП РФ № 2068); объём импорта/экспорта по 6-значной субпозиции ГС.</li>
-    <li><b>Перекрёстная проверка.</b> Дополнительная нейросеть (если подключена; иначе Qwen3.8) в роли инспектора; предложенный ею допустимый код добавляется в варианты.</li>
-    <li><b>Результат.</b> Не более 5 кодов с вероятностью в % (сумма ≤ 100), сортировка по ставке пошлины от высокой к низкой (переключается на сортировку по вероятности), ставка — в правой графе, рядом — объём импорта/экспорта.</li>
+    <li><b>Направление</b> (импорт/экспорт) — обязательно; определяет ставку и статистику, на классификацию не влияет.</li>
+    <li><b>Qwen3.8 — анализ описания</b> (без рассуждения, быстро): признаки, родовое название, INN/CAS для фармсубстанций, вероятные позиции.</li>
+    <li><b>Поиск</b> по справочникам и <b>обязательным правилам</b>: пункты Разъяснений ФТС России № 995 (ред. № 641), таблица INN, примечания и общие положения Пояснений к разделам XV, XVI и группам 73, 84, 85, 90. Коды из найденных пунктов добавляются в кандидаты.</li>
+    <li><b>Qwen3.8 — товарная позиция</b> (ОПИ 1–5): тексты позиций, примечания, Пояснения ЕЭК, обязательные правила.</li>
+    <li><b>Qwen3.8 — подсубпозиция</b> (ОПИ 6): полная структура позиции; до 3 кодов-кандидатов.</li>
+    <li><b>Итоговая проверка</b> (полное рассуждение): Qwen3.8 сверяет кандидатов с обязательными правилами и фрагментами загруженных документов и выдаёт один код, достоверность, сомнения и не более двух альтернатив. Параллельно — независимая проверка дополнительной нейросетью (если подключена); при расхождении достоверность ограничивается 65%, её код показывается как вариант.</li>
+    <li><b>База:</b> действие кода на дату; ставка ввоза (ЕТТ) или вывоза (ПП РФ № 2068); частота использования — доля субпозиции ГС в импорте/экспорте России по товарной позиции.</li>
   </ol>
+  <p class="small">Скорость: 4 запроса к нейросети на подбор; рассуждение включается только там, где нужно (режимы «быстрый», «сбалансированный», «максимальная точность»); ответы принимаются потоком; при сбоях 429/5xx и обрыве — автоматический повтор; повторный подбор того же товара берётся из кэша.</p>
+  <p class="small">Альтернативы показываются, только если достоверность ниже 80%, дополнительная нейросеть предлагает другой код, нейросеть назвала объективные сомнения или есть красное предупреждение.</p>
   <h3>Красное предупреждение «возможна неточность»</h3>
-  <ul class="small"><li>вероятность основного кода ниже 70% или близкие по вероятности варианты;</li><li>низкая уверенность в товарной позиции или позиция не выбрана нейросетью;</li><li>перекрёстная проверка не согласна;</li><li>основной код не подтверждён базой;</li><li>противоречия в официальных документах или документ опровергает вариант;</li><li>наименование товара не найдено ни в номенклатуре, ни в Пояснениях, ни в документах;</li><li>нейросеть недоступна (варианты — по поиску, вероятности оценочные).</li></ul>
+  <ul class="small"><li>достоверность итогового кода ниже 70%;</li><li>код расходится с пунктом Разъяснений ФТС России № 995, совпадающим по наименованию товара;</li><li>низкая уверенность в товарной позиции или позиция не выбрана нейросетью;</li><li>перекрёстная проверка не согласна;</li><li>основной код не подтверждён базой;</li><li>противоречия в официальных документах или документ опровергает вариант;</li><li>наименование товара не найдено ни в номенклатуре, ни в Пояснениях, ни в документах;</li><li>нейросеть недоступна (варианты — по поиску, вероятности оценочные).</li></ul>
   <p class="small">Подбор не завершается ошибкой: при любом сбое выдаются варианты с вероятностями и предупреждение.</p>
   <h3>Основные правила интерпретации (кратко)</h3>
   <ol class="small">
@@ -387,7 +394,7 @@ OLLAMA_ORIGINS=*                               # для теста с диска
 
 <script>
 "use strict";
-const APP_VERSION = "2.0.0 (04.12.2026)";
+const APP_VERSION = "3.0.0 (07.12.2026)";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -486,12 +493,13 @@ function dice(a, b) { let n = 0; for (const t of a) if (b.has(t)) n++; return 2 
 /* ---------------- IndexedDB ---------------- */
 const DB = {
   db: null,
-  open() { return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { const r = indexedDB.open("tnved-tool", 2); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains("bases")) d.createObjectStore("bases", { keyPath: "id" }); if (!d.objectStoreNames.contains("history")) d.createObjectStore("history", { keyPath: "id", autoIncrement: true }); if (!d.objectStoreNames.contains("docs")) d.createObjectStore("docs", { keyPath: "id" }); }; r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error); }); },
+  open() { return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { const r = indexedDB.open("tnved-tool", 3); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains("cache")) d.createObjectStore("cache", { keyPath: "id" }); if (!d.objectStoreNames.contains("bases")) d.createObjectStore("bases", { keyPath: "id" }); if (!d.objectStoreNames.contains("history")) d.createObjectStore("history", { keyPath: "id", autoIncrement: true }); if (!d.objectStoreNames.contains("docs")) d.createObjectStore("docs", { keyPath: "id" }); }; r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error); }); },
   async tx(store, mode, fn) { const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction(store, mode), s = t.objectStore(store); const r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); },
   put(store, v) { return this.tx(store, "readwrite", s => s.put(v)); },
   del(store, k) { return this.tx(store, "readwrite", s => s.delete(k)); },
   clear(store) { return this.tx(store, "readwrite", s => s.clear()); },
   all(store) { return this.tx(store, "readonly", s => s.getAll()); },
+  get(store, k) { return this.tx(store, "readonly", s => s.get(k)); },
 };
 
 /* ---------------- базы в памяти ---------------- */
@@ -756,6 +764,7 @@ const DOC_TYPES = [
   ["gov_letter", "Письмо / разъяснение иного государственного органа РФ", true, 3],
   ["law", "Нормативный правовой акт РФ / акт органов ЕАЭС", true, 1],
   ["court", "Судебный акт (ВС РФ, арбитражные суды)", true, 4],
+  ["instr", "Инструкция пользователя — обязательна для нейросети (во всех запросах)", false, 0],
   ["other", "Иной документ (статья, консультация, обзор) — в анализ не включается", false, 9],
 ];
 const docType = id => DOC_TYPES.find(t => t[0] === id) || DOC_TYPES[DOC_TYPES.length - 1];
@@ -832,6 +841,22 @@ async function fileToText(file) {
     const xml = new TextDecoder("utf-8").decode(x);
     return xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g, p => (p.match(/<w:t[^>]*>([^<]*)<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, "")).join("") + "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
   }
+  if (name.endsWith(".odt")) { const files = await unzip(buf), x = files["content.xml"]; if (!x) throw new Error("в ODT нет content.xml"); return new TextDecoder().decode(x).replace(/<\/text:p>|<text:line-break\/>/g, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim(); }
+  if (name.endsWith(".xml")) {
+    let x = new TextDecoder("utf-8").decode(buf); const enc = /encoding="([^"]+)"/i.exec(x.slice(0, 200)); if (enc && !/utf-?8/i.test(enc[1])) { try { x = new TextDecoder(enc[1]).decode(buf); } catch (e) { } }
+    const d = new DOMParser().parseFromString(x, "application/xml"); if (d.querySelector("parsererror")) return x.replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim();
+    const out = []; const walk = (n, depth) => { for (const c of n.children) { const own = [...c.childNodes].filter(t => t.nodeType === 3).map(t => t.textContent.trim()).filter(Boolean).join(" "); if (own) out.push(`${c.localName}: ${own}`); walk(c, depth + 1); } }; walk(d, 0);
+    return out.join("\n");
+  }
+  if (name.endsWith(".doc")) {   // Word 97–2003: извлечение текста из двоичного файла (UTF-16LE и CP1251)
+    const u = new Uint8Array(buf), runs = [];
+    let cur = ""; for (let k = 0; k + 1 < u.length; k += 2) { const c = u[k] | (u[k + 1] << 8); if ((c >= 0x20 && c < 0x7f) || (c >= 0x400 && c < 0x460) || c === 0xab || c === 0xbb || c === 0x2116 || c === 0x2013 || c === 0x2014 || c === 13 || c === 9) cur += c === 13 ? "\n" : String.fromCharCode(c); else { if (cur.replace(/\s/g, "").length > 25 && /[А-Яа-яЁё]/.test(cur)) runs.push(cur); cur = ""; } }
+    if (cur.replace(/\s/g, "").length > 25) runs.push(cur);
+    let t = runs.join("\n");
+    if (t.length < 200) { const w = new TextDecoder("windows-1251").decode(u); t = (w.match(/[А-Яа-яЁё0-9A-Za-z .,;:()«»"№%\-–—\/\r\n]{30,}/g) || []).join("\n"); }
+    if (t.length < 100) throw new Error("не удалось извлечь текст из .doc — сохраните файл как .docx или PDF");
+    return t.replace(/\r/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
   if (name.endsWith(".pdf")) {
     if (!window.pdfjsLib) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"; s.onload = res; s.onerror = () => rej(new Error("не удалось загрузить pdf.js")); document.head.appendChild(s); });
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -847,7 +872,7 @@ async function fileToText(file) {
 async function importDocs() {
   const files = [...$("#d-file").files]; if (!files.length) { toast("Выберите файл"); return; }
   const type = $("#d-type").value, T = docType(type), req = $("#d-req").value.trim(), issuer = $("#d-issuer").value.trim(), date = $("#d-date").value, valid = $("#d-valid").value === "1";
-  if (T[2] && !req) { toast("Укажите реквизиты документа (номер и дату) — без них ссылка в обосновании непроверяема", 7000); return; }
+  if (T[2] && !req && type !== "instr") { toast("Укажите реквизиты документа (номер и дату) — без них ссылка в обосновании непроверяема", 7000); return; }
   for (const f of files) {
     try {
       const text = await fileToText(f); if (text.length < 40) throw new Error("текст не извлечён");
@@ -861,18 +886,30 @@ async function importDocs() {
 async function deleteDoc(id) { if (!confirm("Удалить документ из браузера?")) return; await DB.del("docs", id); EXTRA.userDocs = EXTRA.userDocs.filter(d => d.id !== id); renderDocs(); }
 function toggleDoc(id, on) { REG["doc:" + id] = { enabled: on }; saveReg(); renderDocs(); }
 function renderDocs() {
+  const RD = RULES.data;
+  $("#d-rules").innerHTML = RD ? `<table class="t"><tr><th>Правило</th><th>Реквизиты</th><th>Объём</th><th>Статус</th></tr>${RD.docs.map(d => `<tr><td><b>${esc(d.title)}</b><div class="small muted">${esc(d.note || "")}</div></td><td class="small">${esc(d.requisites)}</td><td class="small">${d.id === "fts995" ? RD.fts995.length + " пунктов" : d.id === "inn" ? RD.inn.length + " наименований" : d.id === "notes" ? Object.keys(RD.sections).length + " раздела, " + Object.keys(RD.groups).length + " группы" : "—"}</td><td><span class="tag ${d.official ? "ok" : "warn"}">${d.official ? "обязательно" : "справочно, без юр. статуса"}</span></td></tr>`).join("")}<tr><td><b>ОПИ и Пояснения к ОПИ</b></td><td class="small">Рекомендация Коллегии ЕЭК от 07.11.2017 № 21</td><td class="small">${EXTRA.docs?.docs?.[0]?.chunks?.length || 0} фрагм.</td><td><span class="tag ok">обязательно</span></td></tr></table><p class="small muted">Собрано ${iso2dmy(RD.built)} (scripts/build_rules.py, rules_src/).</p>` : `<div class="alert warn"><b>Обязательные правила не загружены</b>${location.protocol === "file:" ? "Страница открыта с диска — правила доступны только через веб-сервер." : "Проверьте наличие data/rules.json."}</div>`;
+  $("#d-instr").value = LS.get("tnved.instr", "");
   $("#d-type").innerHTML = DOC_TYPES.map(t => `<option value="${t[0]}">${esc(t[1])}</option>`).join("");
   const docs = allDocs();
   $("#d-list").innerHTML = docs.length ? `<table class="t"><tr><th>Документ (вкл./выкл.)</th><th>Вид</th><th>Реквизиты</th><th>Фрагментов</th><th>Статус в анализе</th><th></th></tr>${docs.map(d => { const on = REG["doc:" + d.id]?.enabled !== false, use = d.official && d.valid !== false && on;
     return `<tr><td><label style="display:flex;gap:6px"><input type="checkbox" ${on ? "checked" : ""} onchange="toggleDoc('${esc(d.id)}',this.checked)"><span><b>${esc(d.title)}</b>${d.builtin ? '<br><span class="small muted">встроенный · data/docs_official.json</span>' : ""}</span></label>${d.note ? `<div class="small muted">${esc(d.note)}</div>` : ""}</td>
     <td class="small">${esc(d.typeTitle || "")}${d.issuer ? "<br>" + esc(d.issuer) : ""}</td><td class="small">${esc(d.requisites || "")}</td><td>${d.chunks.length}</td>
-    <td>${use ? '<span class="tag ok">используется</span>' : !d.official ? '<span class="tag err">неофициальный — исключён</span>' : d.valid === false ? '<span class="tag err">утратил силу — исключён</span>' : '<span class="tag">выключен</span>'}</td>
+    <td>${d.type === "instr" ? (on && d.valid !== false ? '<span class="tag navy">инструкция — во всех запросах</span>' : '<span class="tag">выключена</span>') : use ? '<span class="tag ok">используется</span>' : !d.official ? '<span class="tag err">неофициальный — исключён</span>' : d.valid === false ? '<span class="tag err">утратил силу — исключён</span>' : '<span class="tag">выключен</span>'}</td>
     <td>${d.builtin ? "" : `<button class="btn small danger" onclick="deleteDoc('${esc(d.id)}')">Удалить</button>`}</td></tr>`; }).join("")}</table>` : `<div class="alert warn"><b>Документы не загружены</b>${location.protocol === "file:" ? "Страница открыта с диска — встроенные документы доступны только через веб-сервер." : "Загрузите официальные письма и разъяснения."}</div>`;
 }
 
 /* ---------------- нейросети ---------------- */
+/* Qwen3.8: способы подключения (проверено 07.12.2026 — документация Alibaba Cloud Model Studio и каталог OpenRouter; CORS-запросы из браузера разрешены обоими сервисами) */
+const QWEN_PRESETS = {
+  dashscope_intl: { title: "Alibaba Cloud Model Studio — Сингапур (международный)", type: "openai", base: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", model: "qwen3.8-max", key: true, flavor: "dashscope", models: ["qwen3.8-max", "qwen3.8-max-0902", "qwen3.8-flash"] },
+  dashscope_us: { title: "Alibaba Cloud Model Studio — США (Вирджиния)", type: "openai", base: "https://dashscope-us.aliyuncs.com/compatible-mode/v1", model: "qwen3.8-max", key: true, flavor: "dashscope", models: ["qwen3.8-max", "qwen3.8-flash"] },
+  dashscope_cn: { title: "Alibaba Cloud Model Studio — Пекин", type: "openai", base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen3.8-max", key: true, flavor: "dashscope", models: ["qwen3.8-max", "qwen3.8-flash"] },
+  openrouter: { title: "OpenRouter", type: "openai", base: "https://openrouter.ai/api/v1", model: "qwen/qwen3.8-max", key: true, flavor: "openrouter", models: ["qwen/qwen3.8-max", "qwen/qwen3.8-27b", "qwen/qwen3.8-flash", "qwen/qwen3.8-2.4t-a95b"] },
+  server: { title: "Собственный сервер: vLLM / SGLang / LM Studio (OpenAI-совместимый)", type: "openai", base: "http://localhost:8000/v1", model: "Qwen/Qwen3.8-27B", key: false, flavor: "vllm", models: ["Qwen/Qwen3.8-27B"] },
+  ollama: { title: "Ollama (локально)", type: "ollama", base: "http://localhost:11434", model: "qwen3.8:27b", key: false, flavor: "ollama", models: ["qwen3.8:27b", "qwen3.8"] },
+};
 const PROVIDERS = {
-  qwen: { title: "Qwen3.8 — основная нейросеть", type: "ollama", base: "http://localhost:11434", model: "qwen3.8:27b", key: false, primary: true, note: "Рекомендуемая модель: Qwen3.8-27B (Ollama: qwen3.8:27b, ≈18 ГБ, контекст до 256K, режим рассуждения). Подключение: Ollama или любой OpenAI-совместимый сервер (vLLM, SGLang, LM Studio)." },
+  qwen: { title: "Qwen3.8 — основная нейросеть", type: "openai", base: QWEN_PRESETS.dashscope_intl.base, model: "qwen3.8-max", key: false, primary: true, note: "Внешний API (Alibaba Cloud Model Studio, OpenRouter) или локальный запуск (Ollama, vLLM). Ответы — потоком: соединение не обрывается на долгих рассуждениях, ход ответа виден в шагах подбора." },
   anthropic: { title: "Anthropic Claude", type: "anthropic", base: "https://api.anthropic.com", model: "claude-sonnet-5-5", notemp: true, key: true, note: "Модели: claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5." },
   openai: { title: "OpenAI (ChatGPT / Codex-модели)", type: "openai", base: "https://api.openai.com/v1", model: "", key: true, note: "Модель — выберите кнопкой «Список моделей». Температура для части моделей не поддерживается — оставьте пустой." },
   yandex: { title: "Yandex AI Studio: Alice AI LLM / YandexGPT", type: "openai", base: "https://llm.api.cloud.yandex.net/v1", model: "gpt://{folder}/aliceai-llm", key: true, folder: true, proxy: true, note: "Авторизация «Api-Key», заголовок OpenAI-Project = ID каталога. Браузерные запросы требуют прокси. Модель YandexGPT: gpt://{folder}/yandexgpt/latest." },
@@ -882,54 +919,128 @@ const PROVIDERS = {
 };
 let LLM = Object.assign({}, LS.get("tnved.llm", {}));
 let KEYS = Object.assign({}, LS.get("tnved.keys", {}), SS.get("tnved.keys", {}));
-function pcfg(id) { return Object.assign({ base: PROVIDERS[id].base, model: PROVIDERS[id].model, temperature: (id === "openai" || PROVIDERS[id].notemp) ? "" : (id === "qwen" ? "0.2" : "0.1"), numctx: id === "qwen" ? "32768" : "16384", folder: "", useProxy: !!PROVIDERS[id].proxy, remember: false, mode: "ollama", think: true }, LLM[id] || {}); }
-/* тип подключения: у Qwen3.8 — Ollama или OpenAI-совместимый сервер */
-function ptype(id) { const P = PROVIDERS[id]; return id === "qwen" ? (pcfg(id).mode === "openai" ? "openai" : "ollama") : P.type; }
+/* перенос настроек версии 2.0: mode "openai" → собственный сервер */
+if (LLM.qwen && LLM.qwen.mode === "openai") LLM.qwen.mode = "server";
+function qpreset(c) { return QWEN_PRESETS[c.mode] || QWEN_PRESETS.dashscope_intl; }
+function pcfg(id) {
+  const P = PROVIDERS[id], base = { base: P.base, model: P.model, temperature: (id === "openai" || P.notemp) ? "" : (id === "qwen" ? "" : "0.1"), numctx: id === "qwen" ? "32768" : "16384", folder: "", useProxy: !!P.proxy, remember: false, mode: "dashscope_intl", speed: "balanced" };
+  const c = Object.assign(base, LLM[id] || {});
+  if (id === "qwen" && !LLM.qwen) { const q = qpreset(c); c.base = q.base; c.model = q.model; }
+  return c;
+}
+function ptype(id) { return id === "qwen" ? qpreset(pcfg(id)).type : PROVIDERS[id].type; }
+function needKey(id) { return id === "qwen" ? qpreset(pcfg(id)).key : PROVIDERS[id].key; }
 function proxied(url, use) { const p = LS.get("tnved.proxy", ""); return use && p ? p.replace(/\/$/, "") + "/?url=" + encodeURIComponent(url) : url; }
-/* роли: основная — Qwen3.8; дополнительная — перекрёстная проверка и (по выбору) резерв */
 function secondary() { const s = LS.get("tnved.secondary", { id: "", role: "critic" }); return s.id && PROVIDERS[s.id] ? s : { id: "", role: "critic" }; }
-function ready(id) { if (!id || !PROVIDERS[id]) return false; const c = pcfg(id); return !!c.model && (!PROVIDERS[id].key || !!KEYS[id]); }
+function ready(id) { if (!id || !PROVIDERS[id]) return false; const c = pcfg(id); return !!c.model && (!needKey(id) || !!KEYS[id]); }
+/* глубина рассуждения по этапам: быстрый / сбалансированный / максимальная точность */
+const SPEED = {
+  fast: { analysis: "off", heading: "off", sub: "low", final: "low", title: "Быстрый — рассуждение только на этапах выбора кода, кратко" },
+  balanced: { analysis: "off", heading: "low", sub: "low", final: "high", title: "Сбалансированный (рекомендуется) — полное рассуждение на итоговой проверке" },
+  precise: { analysis: "off", heading: "high", sub: "high", final: "high", title: "Максимальная точность — полное рассуждение на всех этапах выбора (дольше)" },
+};
+function thinkFor(stage) { const s = SPEED[pcfg("qwen").speed] || SPEED.balanced; return s[stage] || "low"; }
 
-async function llmCall(id, system, user, { json = true } = {}) {
+/* кэш ответов: повтор того же запроса — без обращения к API */
+const LLMCACHE = new Map();
+async function sha(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+
+/* потоковое чтение ответа: SSE (OpenAI-совместимые, Anthropic) и NDJSON (Ollama) */
+async function readStream(r, type, onTok, idleMs, ctl) {
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "", out = "", think = 0, idle;
+  const arm = () => { clearTimeout(idle); idle = setTimeout(() => ctl.abort("idle"), idleMs); };
+  arm();
+  const line = l => {
+    l = l.trim(); if (!l) return;
+    if (type !== "ollama") { if (!l.startsWith("data:")) return; l = l.slice(5).trim(); if (l === "[DONE]") return; }
+    let d; try { d = JSON.parse(l); } catch { return; }
+    if (d.error) throw new Error(typeof d.error === "string" ? d.error : (d.error.message || JSON.stringify(d.error)));
+    let t = "", th = "";
+    if (type === "ollama") { t = d.message?.content || ""; th = d.message?.thinking || ""; }
+    else if (type === "anthropic") { if (d.type === "content_block_delta") { if (d.delta?.type === "text_delta") t = d.delta.text; else th = d.delta?.thinking || ""; } }
+    else { const dl = d.choices?.[0]?.delta || d.choices?.[0]?.message || {}; t = dl.content || ""; th = dl.reasoning_content || dl.reasoning || ""; }
+    out += t; think += th.length; if (t || th) onTok?.(out.length, think);
+  };
+  try {
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break; arm();
+      buf += dec.decode(value, { stream: true }); const parts = buf.split("\n"); buf = parts.pop();
+      for (const p of parts) line(p);
+    }
+    line(buf);
+  } finally { clearTimeout(idle); }
+  return out;
+}
+
+async function llmCall(id, system, user, { json = true, think = "low", onTok, noCache = false } = {}) {
   const P = PROVIDERS[id], c = pcfg(id), key = KEYS[id] || "", T = c.temperature === "" ? undefined : +c.temperature, type = ptype(id);
+  const flavor = id === "qwen" ? qpreset(c).flavor : (id === "ollama" ? "ollama" : "");
   const model = (c.model || "").replace("{folder}", c.folder);
   if (!model) throw new Error("Не указана модель для «" + P.title + "»");
-  if (P.key && !key) throw new Error("Не указан ключ API для «" + P.title + "»");
+  if (needKey(id) && !key) throw new Error("Не указан ключ API для «" + P.title + "»");
+  const ckey = await sha([id, c.base, model, think, json, system, user].join("\u0001"));
+  if (!noCache && LLMCACHE.has(ckey)) return LLMCACHE.get(ckey);
+  if (!noCache) { try { const hit = await DB.get("cache", ckey); if (hit && Date.now() - hit.t < 30 * 864e5) { LLMCACHE.set(ckey, hit.v); return hit.v; } } catch (e) { } }
   let url, headers = { "Content-Type": "application/json" }, body;
-  const msgs = [{ role: "system", content: system }, { role: "user", content: user }];
+  const msgs = [{ role: "system", content: system }, { role: "user", content: user }], on = think !== "off";
   if (type === "ollama") {
     url = c.base.replace(/\/$/, "") + "/api/chat";
-    body = { model, messages: msgs, stream: false, options: { num_ctx: +c.numctx || 16384 } }; if (T !== undefined) body.options.temperature = T; if (json) body.format = "json";
-    if (id === "qwen") body.think = c.think !== false;   // режим рассуждения Qwen3.8: ход мыслей — отдельно, ответ — JSON
+    body = { model, messages: msgs, stream: true, keep_alive: "30m", options: { num_ctx: +c.numctx || 16384 } }; if (T !== undefined) body.options.temperature = T; if (json) body.format = "json";
+    if (id === "qwen") body.think = on;
   } else if (type === "anthropic") {
     url = c.base.replace(/\/$/, "") + "/v1/messages";
     headers["x-api-key"] = key; headers["anthropic-version"] = "2023-06-01"; headers["anthropic-dangerous-direct-browser-access"] = "true";
-    body = { model, max_tokens: 4096, system, messages: [{ role: "user", content: user }] }; if (T !== undefined) body.temperature = T;
+    body = { model, max_tokens: 8192, system, messages: [{ role: "user", content: user }], stream: true }; if (T !== undefined) body.temperature = T;
   } else {
     url = c.base.replace(/\/$/, "") + "/chat/completions";
     if (id === "yandex") { headers["Authorization"] = "Api-Key " + key; if (c.folder) headers["OpenAI-Project"] = c.folder; }
     else if (key) headers["Authorization"] = "Bearer " + key;
-    body = { model, messages: msgs }; if (T !== undefined) body.temperature = T;
-    if (json && (id === "openai" || id === "lmstudio" || id === "custom" || id === "qwen")) body.response_format = { type: "json_object" };
-    if (id !== "openai") body.max_tokens = id === "qwen" ? 16384 : 4096;
-    if (id === "qwen") body.chat_template_kwargs = { enable_thinking: c.think !== false };
+    body = { model, messages: msgs, stream: true }; if (T !== undefined) body.temperature = T;
+    if (flavor === "dashscope") { body.enable_thinking = on; if (on) body.thinking_budget = think === "high" ? 16384 : 4096; body.stream_options = { include_usage: true }; }
+    else if (flavor === "openrouter") { body.reasoning = on ? { effort: think === "high" ? "medium" : "low" } : { enabled: false }; headers["X-Title"] = "TN VED classifier"; }
+    else if (flavor === "vllm") body.chat_template_kwargs = { enable_thinking: on };
+    // JSON-режим: в режиме рассуждения часть сервисов его не поддерживает — тогда формат задаёт инструкция
+    if (json && (id === "openai" || id === "lmstudio" || id === "custom" || (id === "qwen" && !(on && flavor === "dashscope")))) body.response_format = { type: "json_object" };
+    if (id !== "openai") body.max_tokens = id === "qwen" ? (on ? 24576 : 8192) : 4096;
   }
-  const tmo = +LS.get("tnved.timeout", 600);
-  const send = async () => {
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), tmo * 1000);
-    try { const r = await fetch(proxied(url, c.useProxy), { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal }); return [r, await r.text()]; }
-    catch (e) { if (e.name === "AbortError") throw new Error("Превышено время ожидания ответа нейросети (" + tmo + " с) — увеличьте таймаут на вкладке «Нейросети» или уменьшите объём примечаний."); throw new Error("Сетевая ошибка/CORS при обращении к " + url + ". " + (type === "ollama" ? "Проверьте, что Ollama запущена и задана OLLAMA_ORIGINS." : "Проверьте адрес или включите прокси.")); }
-    finally { clearTimeout(timer); }
+  const total = +LS.get("tnved.timeout", 600) * 1000, idleMs = Math.min(total, +LS.get("tnved.idle", 180) * 1000);
+  const t0 = Date.now();
+  const once = async () => {
+    const ctl = new AbortController(), tt = setTimeout(() => ctl.abort("total"), total);
+    try {
+      let r;
+      try { r = await fetch(proxied(url, c.useProxy), { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal }); }
+      catch (e) { throw Object.assign(new Error(ctl.signal.aborted ? "Превышено время ожидания" : "Сетевая ошибка/CORS при обращении к " + url + (type === "ollama" ? " — проверьте, что Ollama запущена и задана OLLAMA_ORIGINS." : " — проверьте адрес, ключ или прокси.")), { retry: !ctl.signal.aborted }); }
+      if (!r.ok) { const txt = await r.text(); throw Object.assign(new Error("HTTP " + r.status + ": " + txt.slice(0, 400)), { status: r.status, txt, retry: [408, 409, 425, 429, 500, 502, 503, 504, 529].includes(r.status), after: +r.headers.get("retry-after") || 0 }); }
+      const ct = r.headers.get("content-type") || "";
+      if (!/event-stream|ndjson|x-ndjson/.test(ct) && /json/.test(ct)) {   // сервер ответил без потока
+        const d = await r.json();
+        return type === "ollama" ? d.message?.content || "" : type === "anthropic" ? (d.content || []).filter(x => x.type === "text").map(x => x.text).join("\n") : d.choices?.[0]?.message?.content || "";
+      }
+      try { return await readStream(r, type, onTok, idleMs, ctl); }
+      catch (e) { if (ctl.signal.aborted) throw Object.assign(new Error(ctl.signal.reason === "idle" ? `Нейросеть не присылала данных ${Math.round(idleMs / 1000)} с — соединение прервано` : `Превышено общее время ожидания ${Math.round(total / 1000)} с`), { retry: ctl.signal.reason === "idle" }); throw Object.assign(e, { retry: true }); }
+    } finally { clearTimeout(tt); }
   };
-  let [r, txt] = await send();
-  // серверы без отдельных возможностей: повтор без JSON-режима / без управления рассуждением
-  if (!r.ok && r.status === 400 && body.response_format && /response_format|json_object|json/i.test(txt)) { delete body.response_format; [r, txt] = await send(); }
-  if (!r.ok && (r.status === 400 || r.status === 422) && (body.think !== undefined || body.chat_template_kwargs) && /think|chat_template|kwargs|extra/i.test(txt)) { delete body.think; delete body.chat_template_kwargs; [r, txt] = await send(); }
-  if (!r.ok) throw new Error("HTTP " + r.status + ": " + txt.slice(0, 400));
-  const d = JSON.parse(txt);
-  if (type === "ollama") return d.message?.content || "";
-  if (type === "anthropic") return (d.content || []).filter(x => x.type === "text").map(x => x.text).join("\n");
-  return d.choices?.[0]?.message?.content || "";
+  let out, err;
+  for (let a = 0; a < 3; a++) {
+    try { out = await once(); err = null; break; }
+    catch (e) {
+      err = e;
+      // сервер не поддерживает отдельный параметр — повтор без него
+      if (e.status === 400 || e.status === 422) {
+        const t = e.txt || "";
+        if (body.response_format && /response_format|json_object|json/i.test(t)) { delete body.response_format; a--; continue; }
+        if (/think|reasoning|chat_template|kwargs|budget|extra|unrecognized|unknown/i.test(t) && (body.think !== undefined || body.enable_thinking !== undefined || body.reasoning || body.chat_template_kwargs || body.thinking_budget)) { delete body.think; delete body.enable_thinking; delete body.thinking_budget; delete body.reasoning; delete body.chat_template_kwargs; a--; continue; }
+        if (/stream/i.test(t) && body.stream) { delete body.stream; delete body.stream_options; a--; continue; }
+      }
+      if (!e.retry || a === 2 || Date.now() - t0 > total) break;
+      await new Promise(res => setTimeout(res, Math.min(20000, (e.after ? e.after * 1000 : 0) || 1500 * Math.pow(3, a))));
+    }
+  }
+  if (err) throw err;
+  if (!String(out || "").trim()) throw new Error("Пустой ответ нейросети");
+  LLMCACHE.set(ckey, out); try { await DB.put("cache", { id: ckey, t: Date.now(), v: out }); } catch (e) { }
+  return out;
 }
 async function llmModels(id) {
   const P = PROVIDERS[id], c = pcfg(id), key = KEYS[id] || "", type = ptype(id);
@@ -940,37 +1051,105 @@ async function llmModels(id) {
   let r; try { r = await fetch(proxied(url, c.useProxy), { headers, signal: AbortSignal.timeout(30000) }); } catch (e) { throw new Error("Сетевая ошибка/CORS при обращении к " + url + (type === "ollama" ? ". Проверьте OLLAMA_ORIGINS." : ". Проверьте адрес или включите прокси.")); }
   const t = await r.text(); if (!r.ok) throw new Error("HTTP " + r.status + ": " + t.slice(0, 300));
   const d = JSON.parse(t);
-  return type === "ollama" ? (d.models || []).map(m => m.name) : (d.data || []).map(m => m.id);
+  let ms = type === "ollama" ? (d.models || []).map(m => m.name) : (d.data || []).map(m => m.id);
+  if (id === "qwen" && ms.length > 40) ms = ms.filter(m => /qwen/i.test(m)).sort((a, b) => (/3\.8/.test(b) - /3\.8/.test(a)) || a.localeCompare(b));
+  return ms;
 }
+/* разбор JSON из ответа: блоки размышлений, обрамление ```json, текст до/после, висячие запятые */
 function parseJSON(s) {
-  s = String(s || "").replace(/```(?:json)?/g, "");
-  s = s.replace(/<think>[\s\S]*?<\/think>/g, "");
-  const i = s.indexOf("{"), j = s.lastIndexOf("}");
-  if (i < 0 || j < i) throw new Error("Ответ нейросети не содержит JSON");
-  return JSON.parse(s.slice(i, j + 1));
+  s = String(s || "").replace(/<think>[\s\S]*?<\/think>/g, "").replace(/```(?:json)?/g, "");
+  const i = s.indexOf("{"); if (i < 0) throw new Error("Ответ нейросети не содержит JSON");
+  let depth = 0, inStr = false, esc = false, end = -1;
+  for (let k = i; k < s.length; k++) {
+    const ch = s[k];
+    if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true; else if (ch === "{") depth++; else if (ch === "}") { depth--; if (!depth) { end = k; break; } }
+  }
+  let t = s.slice(i, end > 0 ? end + 1 : s.lastIndexOf("}") + 1);
+  try { return JSON.parse(t); }
+  catch (e) { t = t.replace(/,\s*([}\]])/g, "$1").replace(/[“”]/g, '"'); return JSON.parse(t); }
 }
 
 const DEFAULT_SYS = `Ты — Qwen3.8 в роли эксперта по таможенной классификации товаров по ТН ВЭД ЕАЭС и Гармонизированной системе (ГС) с многолетней практикой декларирования и подготовки предварительных решений.
 Иерархия источников (более высокий уровень имеет приоритет; противоречие — указать явно):
  1) тексты товарных позиций, примечания к разделам, группам и субпозициям, ОПИ (ТН ВЭД ЕАЭС, Решение Совета ЕЭК от 14.09.2021 № 80, с изм.);
  2) Пояснения к ТН ВЭД ЕАЭС (Рекомендация Коллегии ЕЭК от 07.11.2017 № 21, с изм.), решения и разъяснения ЕЭК о классификации;
- 3) классификационные решения и письма ФТС России, разъяснения иных государственных органов РФ, предварительные решения;
+ 3) Разъяснения о классификации отдельных видов товаров (приказ ФТС России от 17.11.2021 № 995, ред. приказа от 17.07.2026 № 641), иные классификационные решения и письма ФТС России, разъяснения иных государственных органов РФ, предварительные решения;
  4) судебные акты.
-Статьи, обзоры, консультации, сведения из интернета и собственная память не являются основанием классификации. Если факт не подтверждён переданными официальными текстами — так и укажи; не ссылайся на документы, которых нет в запросе.
+Обязательные правила: в запросе передаются под заголовком «ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА». Учитывай их всегда. Если пункт Разъяснений ФТС России № 995 прямо описывает данный товар (совпадают существенные признаки) — применяй указанный в нём код, если он не противоречит текстам ТН ВЭД и примечаниям; если признаки совпадают частично — объясни, почему пункт применим или нет. Таблица INN (ВТО/ВТамО) по собственному указанию не имеет юридического статуса: используй её как ориентир для фармацевтических субстанций с проверкой по ТН ВЭД ЕАЭС.
+Статьи, обзоры, консультации, сведения из интернета и собственная память не являются основанием классификации. Не ссылайся на документы, которых нет в запросе.
 Правила работы:
-1. Классифицируй строго по ОПИ 1–6 «сверху вниз»: сначала товарная позиция (ОПИ 1, при необходимости 2–5), затем субпозиции и подсубпозиции внутри позиции, сравнивая тексты одного уровня (ОПИ 6), с учётом примечаний к субпозициям и дополнительных примечаний ЕАЭС.
+1. Классифицируй строго по ОПИ 1–6 «сверху вниз»: товарная позиция (ОПИ 1, при необходимости 2–5) → субпозиции и подсубпозиции внутри позиции с сравнением текстов одного уровня (ОПИ 6), с учётом примечаний к субпозициям и дополнительных примечаний ЕАЭС.
 2. Названия разделов и групп юридической силы не имеют. Примечания-исключения («не включает», «кроме») проверяй явно — они имеют приоритет.
 3. Классификация — по объективным характеристикам товара: материал, конструкция, функция, принцип действия, степень обработки, комплектность. Коммерческое название, цена, ставка пошлины и намерения участника ВЭД основанием не являются.
 4. Части и принадлежности — по примечаниям к разделам XVI, XVII и группе 90; многофункциональные машины и функциональные блоки — примечания 3 и 4 к разделу XVI; смеси, наборы — ОПИ 2б и 3; некомплектные и несобранные изделия — ОПИ 2а.
-5. «Прочие» — только после исключения всех более конкретных строк того же уровня с объяснением.
+5. «Прочие» — только после исключения всех более конкретных строк того же уровня.
 6. Критическое мышление: проверяй предпосылки описания, ищи альтернативные прочтения, оценивай, что изменит код. Не выдумывай коды и тексты — выбирай только из переданных перечней.
-7. Вероятности — честная оценка в процентах (целые числа, сумма по вариантам не более 100). Если сведений мало — снижай вероятность и называй недостающие признаки; не завышай уверенность.
+7. Вероятность — честная оценка того, что код верен (целое число 0–100). Если сведений мало — снижай вероятность и называй недостающие признаки.
 8. Ответ — только JSON требуемой структуры, по-русски, кратко и профессионально.`;
-const sysPrompt = () => { const s = LS.get("tnved.sys", ""); return s && LS.get("tnved.sysv", 1) >= 2 ? s : DEFAULT_SYS; };   // инструкции версии 1 заменены новой
+function userInstructions() {
+  const own = (LS.get("tnved.instr", "") || "").trim(), files = (EXTRA.userDocs || []).filter(d => d.type === "instr" && d.valid !== false && REG["doc:" + d.id]?.enabled !== false);
+  let t = own ? own.slice(0, 6000) : "";
+  for (const d of files) { if (t.length > 9000) break; t += (t ? "\n\n" : "") + `[${d.title}]\n` + d.chunks.map(c => c.text).join("\n").slice(0, 9000 - t.length); }
+  return t;
+}
+const sysPrompt = () => { const s = LS.get("tnved.sys", ""), base = s && LS.get("tnved.sysv", 1) >= 3 ? s : DEFAULT_SYS, u = userInstructions(); return u ? base + `\n\nИНСТРУКЦИИ ПОЛЬЗОВАТЕЛЯ (обязательны к учёту, если не противоречат ТН ВЭД ЕАЭС, ОПИ, примечаниям и законодательству; при противоречии — укажи это):\n${u}` : base; };
+
+/* ---------------- обязательные правила (data/rules.json) ---------------- */
+const RULES = { data: null };
+async function loadRules() { if (location.protocol === "file:") return; try { RULES.data = await fetchJSON("rules.json"); } catch (e) { console.warn(e); } }
+function rulesStems(list) { return new Set(tokenize(list.filter(Boolean).join(" ")).filter(t => t.length > 3)); }
+/* пункты Разъяснений ФТС России № 995: совпадение признаков товара с названием и текстом пункта */
+function match995(terms, keys, heads = []) {
+  const P = RULES.data?.fts995; if (!P) return [];
+  const tq = rulesStems(terms), kq = rulesStems(keys);
+  if (!P._idx) { const df = new Map(); P.forEach(p => { p._t = new Set(tokenize(p.title)); p._x = new Set(tokenize(p.text)); new Set([...p._t, ...p._x]).forEach(t => df.set(t, (df.get(t) || 0) + 1)); }); P._df = df; P._idx = true; }
+  const idf = t => Math.log(1 + P.length / (P._df.get(t) || 1));
+  const out = [];
+  for (const p of P) {
+    if (p.lost) continue;
+    let s = 0, inTitle = 0;
+    for (const t of tq) { if (p._t.has(t)) { s += 4 * idf(t); inTitle++; } else if (p._x.has(t)) s += 1.2 * idf(t); }
+    for (const t of kq) { if (tq.has(t)) continue; if (p._t.has(t)) s += 1.5 * idf(t); else if (p._x.has(t)) s += 0.4 * idf(t); }
+    if (heads.length && p.codes.some(c => heads.some(h => c.startsWith(h) || h.startsWith(c.slice(0, 4))))) s *= 1.4;
+    const tt = [...p._t].filter(t => t.length > 3), cov = tt.length ? tt.filter(t => tq.has(t) || kq.has(t)).length / tt.length : 0;   // доля слов названия пункта, совпавших с признаками товара
+    if (s >= 9 && (inTitle || s >= 16) && (cov >= 0.25 || s >= 30)) out.push({ p, s, inTitle, cov });
+  }
+  out.sort((a, b) => b.s - a.s);
+  return out.filter(x => x.s >= out[0].s * 0.45).slice(0, 3);
+}
+/* таблица INN: английское наименование или номер CAS */
+function matchINN(s1, f) {
+  const R = RULES.data?.inn; if (!R) return [];
+  if (!R._by) { R._by = new Map(); R._cas = new Map(); R.forEach(r => { R._by.set(r.n.toLowerCase().trim(), r); r.cas.forEach(c => R._cas.set(c, r)); }); }
+  const hits = new Map(), text = [f.desc, f.name, f.mat, f.func].join(" ");
+  for (const n of [].concat(s1?.inn_en || [])) { const r = R._by.get(String(n).toLowerCase().trim()); if (r) hits.set(r.n, r); }
+  for (const c of [...(text.match(/\b\d{2,7}-\d{2}-\d\b/g) || []), ...[].concat(s1?.cas || [])]) { const r = R._cas.get(c); if (r) hits.set(r.n, r); }
+  for (const w of text.toLowerCase().match(/[a-z][a-z-]{5,}(?: [a-z]{3,})?/g) || []) { const r = R._by.get(w) || R._by.get(w.split(" ")[0]); if (r) hits.set(r.n, r); }
+  return [...hits.values()].slice(0, 5);
+}
+/* примечания и общие положения Пояснений (разделы XV, XVI; группы 73, 84, 85, 90) для товарных позиций-кандидатов */
+function groupRules(heads, stems, budget) {
+  const D = RULES.data; if (!D) return "";
+  const out = [], seen = new Set(), per = Math.max(1500, Math.floor(budget / Math.max(1, heads.length)));
+  for (const h of heads) {
+    const g = h.slice(0, 2);
+    for (const [sec, gs] of Object.entries(D.sectionGroups || {})) if (gs.includes(g) && !seen.has(sec) && D.sections[sec]) { seen.add(sec); out.push(`=== Раздел ${sec}: примечания и общие положения Пояснений ===\n` + excerpt(D.sections[sec].text, per, stems, [h])); }
+    if (D.groups[g] && !seen.has(g)) { seen.add(g); out.push(`=== Группа ${g}: примечания и общие положения Пояснений ===\n` + excerpt(D.groups[g].text, per, stems, [h])); }
+  }
+  return out.join("\n\n").slice(0, budget + 2000);
+}
+function rulesBlock(hits995, inn, groupsTxt) {
+  const parts = [];
+  if (hits995.length) parts.push("Разъяснения о классификации (приказ ФТС России от 17.11.2021 № 995, ред. от 17.07.2026 № 641) — пункты, совпадающие с признаками товара:\n" + hits995.map(x => `[ФТС-${x.p.n}] п. ${x.p.n} «${x.p.title}» (коды в пункте: ${x.p.codes.map(c => fmtCode(c)).join(", ") || "—"})\n${excerpt(x.p.text, 1800, rulesStems([x.p.title]), x.p.codes)}`).join("\n\n"));
+  if (inn.length) parts.push("Таблица INN (ВТО/ВТамО, обновлено 07.2025; без юридического статуса — ориентир):\n" + inn.map(r => `${r.n} — ГС ${r.hs.slice(0, 4)}.${r.hs.slice(4)}${r.cas.length ? ", CAS " + r.cas.join(", ") : ""}${r.hsc ? ", " + r.hsc : ""}`).join("\n"));
+  if (groupsTxt) parts.push(groupsTxt);
+  return parts.length ? "ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА:\n" + parts.join("\n\n") : "ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА: для данного товара специальных пунктов Разъяснений ФТС России № 995, записей таблицы INN и встроенных примечаний не найдено — применяются ОПИ, тексты позиций и примечания.";
+}
 
 const dirTitle = d => d === "export" ? "экспорт (вывоз из России)" : "импорт (ввоз в Россию)";
 function describeForm(f) {
-  return [f.desc && "Описание: " + f.desc, f.name && "Наименование/модель: " + f.name, f.mat && "Материал/состав: " + f.mat, f.func && "Назначение/функция: " + f.func, f.prin && "Принцип действия: " + f.prin, f.state && "Состояние/комплектность: " + f.state, "Направление: " + dirTitle(f.dir)].filter(Boolean).join("\n");
+  return [f.desc && "Описание: " + f.desc, f.name && "Наименование/модель: " + f.name, f.mat && "Материал/состав: " + f.mat, f.func && "Назначение/функция: " + f.func, f.prin && "Принцип действия: " + f.prin, f.state && "Состояние/комплектность: " + f.state].filter(Boolean).join("\n");
 }
 function featuresText(s1) {
   if (!s1) return "";
@@ -978,79 +1157,73 @@ function featuresText(s1) {
   return "Существенные признаки (по анализу): " + Object.entries(fe).filter(([, v]) => v).map(([k, v]) => k + ": " + v).join("; ") + (s1.summary ? "\nСуть товара: " + s1.summary : "");
 }
 function promptAnalysis(f, targetTitle) {
-  return `[ЭТАП: АНАЛИЗ]\nТовар:\n${describeForm(f)}\n\nЦелевая номенклатура: ${targetTitle}.\nЗадача: критически проанализируй описание, выдели существенные для классификации признаки и вероятные товарные позиции. Верни JSON:
-{"summary":"что это за товар по существу (1–2 предложения)",
- "features":{"material":"материал/состав","function":"функция/назначение","principle":"принцип действия","processing":"степень обработки/состояние","completeness":"комплектность, набор, части","other":"иное существенное"},
- "product_terms":["2–5 слов, которыми товар называется (родовое название)"],
- "keywords_ru":["5–12 терминов в формулировках ТН ВЭД, включая родовые названия"],
- "keywords_en":["5–12 терминов в формулировках ГС на английском"],
- "headings":[{"code":"4 цифры","reason":"почему"}],
- "missing":["каких признаков не хватает для точной классификации"],
- "ambiguities":["неоднозначности описания, которые могут изменить позицию"]}
-В "headings" укажи 2–6 вероятных товарных позиций, обязательно включая конкурирующие (в т. ч. позиции частей/принадлежностей и «прочие» позиции).`;
+  return `[ЭТАП: АНАЛИЗ]\nТовар:\n${describeForm(f)}\n\nЦелевая номенклатура: ${targetTitle}.\nЗадача: кратко выдели существенные для классификации признаки и вероятные товарные позиции. Верни JSON:
+{"summary":"что это за товар по существу (1 предложение)",
+ "features":{"material":"","function":"","principle":"","processing":"","completeness":"","other":""},
+ "product_terms":["2–5 слов: родовое название товара"],
+ "keywords_ru":["5–10 терминов в формулировках ТН ВЭД"],
+ "keywords_en":["5–10 терминов в формулировках ГС"],
+ "inn_en":["международное непатентованное наименование на английском — только для лекарственных средств и фармсубстанций"],
+ "cas":["номер CAS, если указан или однозначно известен"],
+ "headings":[{"code":"4 цифры","reason":"кратко"}],
+ "missing":["каких признаков не хватает"],
+ "ambiguities":["неоднозначности, способные изменить позицию"]}
+В "headings" — 2–6 вероятных товарных позиций, включая конкурирующие.`;
 }
-function promptHeading(f, s1, heads, notes, psn, targetTitle) {
+function promptHeading(f, s1, heads, notes, psn, rules, targetTitle) {
   return `[ЭТАП: ТОВАРНАЯ ПОЗИЦИЯ]\nТовар:\n${describeForm(f)}\n${featuresText(s1)}\n\nЦелевая номенклатура: ${targetTitle}.
 Кандидаты — товарные позиции (код | раздел › группа | текст товарной позиции):\n${heads.join("\n")}\n
-Примечания к разделам и группам (официальный текст ТН ВЭД ЕАЭС; при большом объёме — выдержки):\n${notes || "— нет в подключённых базах —"}\n
-Пояснения к ТН ВЭД ЕАЭС к позициям-кандидатам (официальный текст ЕЭК; выдержки):\n${psn || "— не загружены —"}\n
-Задача: по ОПИ 1 с учётом примечаний и Пояснений (при необходимости ОПИ 2–5) оцени каждую позицию-кандидат и выбери наиболее обоснованную. Верни JSON:
-{"heading":"4 цифры из списка или пустая строка",
+${rules}\n
+Примечания к разделам и группам (официальный текст ТН ВЭД ЕАЭС; выдержки):\n${notes || "— нет в подключённых базах —"}\n
+Пояснения к ТН ВЭД ЕАЭС к позициям-кандидатам (выдержки):\n${psn || "— не загружены —"}\n
+Задача: по ОПИ 1 с учётом обязательных правил, примечаний и Пояснений (при необходимости ОПИ 2–5) выбери товарную позицию. Верни JSON:
+{"heading":"4 цифры из списка",
  "confidence":"высокая|средняя|низкая",
  "ranking":[{"heading":"4 цифры","probability":целое 0–100,"why":"кратко"}],
- "opi":["примененные ОПИ, напр. «ОПИ 1», «ОПИ 3б»"],
- "notes_applied":["какие примечания применены и как: «прим. 2 к разделу XVI — …»"],
- "explanations_used":["какие положения Пояснений использованы: «Пояснения к 8471, п. … — …»"],
- "rationale":"обоснование 3–6 предложений",
+ "opi":["ОПИ 1", "…"],
+ "rules_applied":["какие обязательные правила применены: «ФТС-№ …», «прим. 2 к разделу XVI …»"],
+ "rationale":"обоснование 2–5 предложений",
  "rejected":[{"heading":"4 цифры","why":"почему не подходит"}],
  "other_headings_to_check":["4 цифры, если ни одна позиция из списка не подходит"],
- "term_found":true или false — встречается ли товар (его родовое название или описание) в текстах позиций, примечаниях или Пояснениях,
+ "term_found":true или false — встречается ли товар (родовое название или описание) в текстах позиций, примечаниях, Пояснениях или правилах,
  "questions":["что уточнить"]}
 В "ranking" — не более 3 позиций, сумма вероятностей не более 100.`;
 }
-function promptSub(f, s1, hd, trees, notes, psn, targetTitle, digits) {
+function promptSub(f, s1, hd, trees, notes, psn, rules, targetTitle, digits) {
   return `[ЭТАП: ПОДСУБПОЗИЦИЯ]\nТовар:\n${describeForm(f)}\n${featuresText(s1)}\n\nЦелевая номенклатура: ${targetTitle}.
 Выбранная товарная позиция: ${hd.heading} (${hd.confidence || ""}). Обоснование: ${hd.rationale || ""}
 Полная структура товарной позиции (официальный текст; число «–» — уровень; выбирать можно только строки «▶» с полным ${digits}-значным кодом):\n${trees}\n
+${rules}\n
 Примечания к субпозициям и дополнительные примечания (выдержки):\n${notes || "—"}\n
 Пояснения к субпозициям (выдержки):\n${psn || "—"}\n
-Задача: по ОПИ 6 сравни тексты одного уровня сверху вниз и выбери ОДИН код «▶»; затем назови реальные альтернативы (коды «▶», к которым товар может быть отнесён при иной трактовке признаков). Ставка пошлины на выбор не влияет. Верни JSON:
+Задача: по ОПИ 6 сравни тексты одного уровня сверху вниз и выбери ОДИН код «▶»; назови не более 2 реальных альтернатив. Ставка пошлины на выбор не влияет. Верни JSON:
 {"code":"код ▶ без пробелов",
  "confidence":"высокая|средняя|низкая",
  "variants":[{"code":"код ▶","probability":целое 0–100,"why":"при каких признаках этот код верен"}],
  "opi":["ОПИ 6", "…"],
  "path":["текст каждого уровня от позиции до выбранной строки"],
- "rationale":"обоснование 3–6 предложений: признаки товара → тексты уровней",
- "siblings_rejected":[{"code":"код или текст уровня","why":"почему не подходит"}],
- "questions":["уточняющие вопросы, ответы на которые могут изменить код"],
- "risks":["риски: спорные признаки, вероятная позиция таможни"]}
-"variants": от 1 до 5 кодов, первый — выбранный; сумма вероятностей не более 100; не добавляй коды «для количества».`;
+ "rationale":"обоснование 2–5 предложений: признаки товара → тексты уровней",
+ "questions":["вопросы, ответы на которые могут изменить код"]}
+"variants": от 1 до 3 кодов, первый — выбранный; сумма вероятностей не более 100.`;
 }
-function promptDocs(f, s1, variants, frags, targetTitle) {
-  return `[ЭТАП: ДОКУМЕНТЫ]\nТовар:\n${describeForm(f)}\n${featuresText(s1)}\n\nНоменклатура: ${targetTitle}.
-Варианты кода по результатам анализа номенклатуры (код | вероятность | текст строки):\n${variants.map(v => `${v.code} | ${v.p}% | ${v.text}`).join("\n")}\n
-Фрагменты официальных документов (вид, орган, реквизиты, уровень иерархии; текст):\n${frags.map((x, i) => `[Д${i + 1}] ${x.doc.typeTitle || x.doc.type} · ${x.doc.issuer || ""} · ${x.doc.requisites || x.doc.title} · уровень ${x.doc.rank || 2}\n${x.text}`).join("\n\n")}\n
-Задача: критически проверь варианты по этим документам. Учитывай только то, что прямо следует из текста фрагментов, их реквизиты и уровень (письмо ФТС не может изменить текст ТН ВЭД или примечаний; документ о другом товаре — не основание). Скорректируй вероятности только при прямом основании. Новые коды не добавляй — только из списка вариантов. Верни JSON:
-{"variants":[{"code":"код из списка","probability":целое 0–100,"basis":["[Д№] реквизиты — что именно подтверждает или опровергает"]}],
- "findings":[{"ref":"[Д№]","requisites":"реквизиты документа","finding":"что сказано по существу, применительно к товару","effect":"подтверждает|опровергает|нейтрально"}],
- "conflicts":["противоречия между документами или с номенклатурой"],
- "product_mentioned":true или false — упоминается ли данный товар (или однородный) в документах}`;
-}
-function promptCritic(f, s1, hd, top, variants, tree, heads, notes, targetTitle) {
-  return `[ЭТАП: ПРОВЕРКА]\nРоль: инспектор таможенного органа, проверяющий заявленную классификацию. Ищи ошибки, а не подтверждение; не доверяй обоснованию без опоры на тексты.
+function promptFinal(f, s1, hd, sd, variants, tree, rules, frags, targetTitle, role) {
+  return `[ЭТАП: ИТОГОВАЯ ПРОВЕРКА]\nРоль: ${role === "critic" ? "независимый эксперт-инспектор таможенного органа: ищи ошибки, не подтверждай результат без опоры на тексты" : "эксперт, формирующий итоговое заключение по классификации"}.
 Товар:\n${describeForm(f)}\n${featuresText(s1)}\n\nНоменклатура: ${targetTitle}.
-Заявленная позиция: ${hd.heading}. Обоснование: ${hd.rationale || ""}
-Заявленный код: ${top.code}. Обоснование: ${top.why || ""}
-Варианты с вероятностями: ${variants.map(v => v.code + " — " + v.p + "%").join("; ")}
-Рассматривавшиеся позиции:\n${heads.join("\n")}\n
-Структура заявленной позиции:\n${tree}\n
-Примечания (выдержки):\n${notes || "—"}\n
-Проверь: верна ли позиция с учётом примечаний-исключений; правильно ли применено ОПИ 6; не пропущена ли более конкретная подсубпозиция; обоснованы ли вероятности. Верни JSON:
-{"agree":true или false,
- "proposed_code":"код из структуры, если не согласен, иначе пустая строка",
- "proposed_probability":целое 0–100 или 0,
- "issues":["конкретные замечания"],
- "risk_level":"низкий|средний|высокий"}`;
+Результат анализа номенклатуры: позиция ${hd.heading} (${hd.confidence || "—"}) — ${hd.rationale || ""}
+Подсубпозиция: ${sd.rationale || "—"}
+Варианты кода (код | вероятность | текст строки):\n${variants.map(v => `${v.code} | ${v.p}% | ${v.text}`).join("\n")}\n
+Структура товарной позиции (выбирать можно только коды «▶» из структуры или из списка вариантов):\n${tree}\n
+${rules}\n
+Фрагменты официальных документов (вид, реквизиты; текст):\n${frags.length ? frags.map((x, i) => `[Д${i + 1}] ${x.doc.typeTitle || x.doc.type} · ${x.doc.issuer || ""} · ${x.doc.requisites || x.doc.title}\n${x.text}`).join("\n\n") : "— совпадений в загруженных документах нет —"}\n
+Задача: проверь результат по ОПИ, обязательным правилам, примечаниям и документам и выдай ОДИН итоговый код. Вероятность — насколько код достоверен. Альтернативы (не более 2) — только если есть объективные сомнения. Верни JSON:
+{"final_code":"10 знаков из структуры или вариантов",
+ "probability":целое 0–100,
+ "justification":"обоснование 3–5 предложений: признаки → ОПИ → тексты → правила",
+ "rules_applied":["применённые обязательные правила и документы с реквизитами: «Разъяснения ФТС № 995, п. …», «прим. … к группе …», «[Д1] …»"],
+ "doubts":["объективные сомнения: каких признаков не хватает, что изменит код"],
+ "alternatives":[{"code":"код","probability":целое 0–100,"why":"при каких признаках товара верен этот код"}],
+ "conflicts":["противоречия между источниками"],
+ "agree_with_analysis":true или false}`;
 }
 
 /* ---------------- классификация ---------------- */
@@ -1188,12 +1361,22 @@ async function termCoverage(terms, head, tgt, docHits) {
 }
 
 /* вызов нейросети: основная Qwen3.8; при недоступности — дополнительная (если ей назначена роль резерва) */
+/* вызов нейросети: основная Qwen3.8; при недоступности — дополнительная (если ей назначена роль резерва) */
 const LLMSTATE = { active: "qwen", fell: "" };
-async function callJSON(prompt, who) {
-  const id = who || LLMSTATE.active;
-  const txt = await llmCall(id, sysPrompt(), prompt);
+async function callJSON(prompt, { who, stage = "final", stepNo } = {}) {
+  const id = who || LLMSTATE.active, think = id === "qwen" ? thinkFor(stage) : "off";
+  const onTok = stepNo === undefined ? null : (n, th) => { const li = $("#st" + stepNo); if (li) { const b = li.querySelector(".prog") || li.appendChild(Object.assign(document.createElement("span"), { className: "prog small muted" })); b.textContent = ` · ${th && !n ? "рассуждает… " + Math.round(th / 100) / 10 + " тыс. симв." : "ответ… " + n + " симв."}`; } };
+  const txt = await llmCall(id, sysPrompt(), prompt, { think, onTok });
   try { return parseJSON(txt); }
-  catch (e) { const t2 = await llmCall(id, sysPrompt(), prompt + "\n\nВНИМАНИЕ: предыдущий ответ не был корректным JSON. Верни только JSON."); return parseJSON(t2); }
+  catch (e) { const t2 = await llmCall(id, sysPrompt(), prompt + "\n\nВНИМАНИЕ: предыдущий ответ не был корректным JSON. Верни только JSON.", { think: "off", onTok, noCache: true }); return parseJSON(t2); }
+}
+/* доля субпозиции ГС (6 знаков) в объёме товарной позиции по выбранному направлению */
+function statShare(code, dir) {
+  const S = EXTRA.stats; if (!S) return null;
+  const m = S[dir === "export" ? "exp" : "imp"] || {}, h6 = code.slice(0, 6), h4 = code.slice(0, 4);
+  if (!m._h4) { m._h4 = {}; for (const [k, v] of Object.entries(m)) if (/^\d{6}$/.test(k)) m._h4[k.slice(0, 4)] = (m._h4[k.slice(0, 4)] || 0) + v; Object.defineProperty(m, "_h4", { enumerable: false }); }
+  const usd = m[h6] || 0, tot = m._h4[h4] || 0;
+  return { usd, tot, share: tot ? Math.round(usd / tot * 1000) / 10 : null, year: S.year, h6, h4 };
 }
 
 async function runClassify() {
@@ -1202,176 +1385,174 @@ async function runClassify() {
   if (!f.dir) { $("#dir-box").classList.add("need"); $("#dir-err").classList.remove("hidden"); $("#dir-box").scrollIntoView({ block: "center", behavior: "smooth" }); toast("Выберите направление: импорт или экспорт"); return; }
   if (!fullText.trim()) { toast("Введите описание товара"); return; }
   if (!enabledBases(f.bases).length) { toast("Нет подключённых баз — загрузите их на вкладке «Базы данных»"); return; }
-  const tgt = targetInfo(f.target), sec = secondary();
+  const tgt = targetInfo(f.target), sec = secondary(), t0 = Date.now();
   let useAI = f.mode === "ai";
   LLMSTATE.active = "qwen"; LLMSTATE.fell = "";
-  $("#btn-run").disabled = true; $("#ai-out").innerHTML = ""; $("#res-out").innerHTML = "";
-  steps(useAI ? ["Qwen3.8: анализ описания", "Поиск по справочникам", "Qwen3.8: товарная позиция (ОПИ 1–5, примечания, Пояснения)", "Qwen3.8: подсубпозиция и варианты (ОПИ 6)", "Официальные документы: письма, разъяснения, решения", "База: структура, действие на дату, ставки, статистика", "Перекрёстная проверка"] : ["Поиск по справочникам", "База: ставки, статистика"]);
-  const warn = [];   // [уровень, заголовок, текст] — red: возможна неточность
-  const rec = { ts: new Date().toISOString(), form: f, target: tgt.title, provider: "", model: "", bases: enabledBases(f.bases).map(b => b.meta.id + "@" + b.meta.version), docs: docsForAnalysis().map(d => d.requisites || d.title) };
+  $("#btn-run").disabled = true; $("#ai-out").innerHTML = ""; $("#res-out").innerHTML = ""; $("#res-wrap").open = !useAI;
+  steps(useAI ? ["Qwen3.8: анализ описания", "Поиск по справочникам и обязательным правилам", "Qwen3.8: товарная позиция (ОПИ 1–5, примечания, Пояснения, правила)", "Qwen3.8: подсубпозиция (ОПИ 6)", "Итоговая проверка: Qwen3.8" + (sec.id && ready(sec.id) ? " + " + PROVIDERS[sec.id].title.split(" (")[0] : "") + " · документы и правила", "База: действие на дату, ставка, статистика"] : ["Поиск по справочникам", "База: ставки, статистика"]);
+  const warn = [];
+  const rec = { ts: new Date().toISOString(), form: f, target: tgt.title, provider: "", model: "", bases: enabledBases(f.bases).map(b => b.meta.id + "@" + b.meta.version), docs: [...(RULES.data?.docs || []).map(d => d.requisites), ...docsForAnalysis().map(d => d.requisites || d.title)] };
   try {
     let s1 = null, si = 0;
     if (useAI) {
       step(0, "run");
       if (!ready("qwen") && sec.role === "both" && ready(sec.id)) { LLMSTATE.active = sec.id; LLMSTATE.fell = "Qwen3.8 не настроена"; }
-      try { s1 = await callJSON(promptAnalysis(f, tgt.title)); }
+      try { s1 = await callJSON(promptAnalysis(f, tgt.title), { stage: "analysis", stepNo: 0 }); }
       catch (e) {
-        if (LLMSTATE.active === "qwen" && sec.role === "both" && ready(sec.id)) { LLMSTATE.fell = e.message; LLMSTATE.active = sec.id; try { s1 = await callJSON(promptAnalysis(f, tgt.title)); } catch (e2) { s1 = null; LLMSTATE.fell += " / резерв: " + e2.message; } }
+        if (LLMSTATE.active === "qwen" && sec.role === "both" && ready(sec.id)) { LLMSTATE.fell = e.message; LLMSTATE.active = sec.id; try { s1 = await callJSON(promptAnalysis(f, tgt.title), { stage: "analysis", stepNo: 0 }); } catch (e2) { s1 = null; LLMSTATE.fell += " / резерв: " + e2.message; } }
         else { s1 = null; LLMSTATE.fell = e.message; }
       }
-      if (LLMSTATE.fell) warn.push(["red", LLMSTATE.active === "qwen" || !s1 ? "Qwen3.8 не выполнила анализ (недоступна или ответ некорректен)" : "Qwen3.8 недоступна — анализ выполнила дополнительная нейросеть (" + PROVIDERS[LLMSTATE.active].title + ")", LLMSTATE.fell + (s1 ? "" : " Варианты ниже — по поиску в справочниках; вероятности оценочные, классификацию проверьте вручную.")]);
+      if (LLMSTATE.fell) warn.push(["red", LLMSTATE.active === "qwen" || !s1 ? "Qwen3.8 не выполнила анализ (недоступна или ответ некорректен)" : "Qwen3.8 недоступна — анализ выполнила дополнительная нейросеть (" + PROVIDERS[LLMSTATE.active].title + ")", LLMSTATE.fell + (s1 ? "" : " Код ниже — по поиску в справочниках; вероятность оценочная, проверьте вручную.")]);
       if (s1) step(0, "done", (s1.headings || []).map(h => h.code).join(", ") + (LLMSTATE.active !== "qwen" ? " · резерв: " + PROVIDERS[LLMSTATE.active].title : ""));
-      else { step(0, "fail", "нейросеть недоступна"); [2, 3, 4, 6].forEach(i => step(i, "fail", "пропущено")); useAI = false; }
+      else { step(0, "fail", "нейросеть недоступна"); [2, 3, 4].forEach(i => step(i, "fail", "пропущено")); useAI = false; }
       rec.provider = LLMSTATE.active; rec.model = pcfg(LLMSTATE.active).model;
       si = 1;
     }
     step(si, "run");
     const hs1 = (s1?.headings || []).map(h => norm(h.code).slice(0, 4)).filter(h => h.length === 4);
     const R = retrieve({ text: fullText, kwRU: s1?.keywords_ru || [], kwEN: s1?.keywords_en || [], headings: hs1, date: f.date, baseIds: f.bases, target: f.target, limit: 150 });
-    step(si, "done", `ТН ВЭД: ${R.ru.length}, HS/др.: ${R.hs.length}`);
+    const terms = s1?.product_terms?.length ? s1.product_terms : [f.name || f.desc.split(/[,.;]/)[0]];
+    const keys = [fullText, ...(s1?.keywords_ru || []), ...(s1?.product_terms || [])];
+    let h995 = match995(terms, keys, hs1); const inn = matchINN(s1, f);
+    step(si, "done", `ТН ВЭД: ${R.ru.length}; Разъяснения ФТС № 995: ${h995.length ? h995.map(x => "п. " + x.p.n).join(", ") : "нет"}; INN: ${inn.length ? inn.map(r => r.n).join(", ") : "нет"}`);
     renderResults(R, f, s1);
-    rec.s1 = s1; rec.top = (tgt.ru ? R.ru : R.hs).slice(0, 10).map(x => x.code);
+    rec.s1 = s1;
     const digitsT = tgt.ru ? 10 : leafDigits(tgt.base);
-    if (!useAI) {   // без нейросети: до 5 кодов из поиска, вероятность — оценка по релевантности
-      const list = (tgt.ru ? R.ru : R.hs.filter(h => h.base === tgt.base)).filter(r => r.code.length === digitsT).slice(0, 5), mx = list[0]?.score || 1;
-      const raw = list.map(r => ({ code: r.code, p: Math.max(1, Math.round(r.score / mx * 40)), why: "совпадение по поиску (релевантность " + r.score.toFixed(2) + ")", src: ["поиск"] }));
-      const variants = normalizeVariants(raw), sumR = variants.reduce((a, v) => a + v.p, 0);
-      if (sumR > 50) variants.forEach(v => v.p = Math.max(1, Math.round(v.p * 50 / sumR)));   // без анализа ОПИ суммарная уверенность не выше 50%
-      const vb = verifyVariants(variants, tgt, f);
-      step(f.mode === "ai" ? 5 : 1, "done", vb.length + " код(ов)");
-      warn.push(["red", "Возможна неточность: код определён без анализа нейросетью", f.mode === "ai" ? "Нейросеть недоступна; показаны наиболее релевантные коды поиска. Вероятности — оценка по совпадению слов, а не по ОПИ. Обязательна проверка специалистом." : "Режим «только поиск»: вероятности — оценка по совпадению слов, а не по ОПИ. Для обоснованного подбора включите режим Qwen3.8."]);
-      if (!vb.length) warn.push(["red", "Код не определён", "В справочниках не найдено подходящих строк — уточните описание (материал, функция, принцип действия)."]);
-      const res = { s1, hd: { heading: "" }, variants: vb, warn, critic: null, docs: { findings: [], frags: [] }, heads: [], trees: "", cover: null };
+    if (!useAI) {   // без нейросети: код по поиску; вероятность — оценка по релевантности (не выше 40%)
+      const list = (tgt.ru ? R.ru : R.hs.filter(h => h.base === tgt.base)).filter(r => r.code.length === digitsT).slice(0, 3), mx = list[0]?.score || 1;
+      let vs = list.map((r, i) => ({ code: r.code, p: Math.max(3, Math.round(r.score / mx * (i ? 15 : 35))), why: "совпадение слов описания с текстом строки (релевантность " + r.score.toFixed(2) + ")" }));
+      const h995c = h995.flatMap(x => x.p.codes.filter(c => c.length === digitsT));
+      if (h995c.length) vs.unshift({ code: h995c[0], p: 40, why: `код из пункта ${h995[0].p.n} Разъяснений ФТС России № 995 «${h995[0].p.title}» — проверьте совпадение признаков` });
+      vs = verifyVariants(normalizeVariants(vs), tgt, f);
+      step(f.mode === "ai" ? 5 : 1, "done", vs.length ? fmtCode(vs[0].code) : "нет");
+      warn.push(["red", "Возможна неточность: код определён без анализа нейросетью", f.mode === "ai" ? "Нейросеть недоступна; показан наиболее близкий по тексту код. Вероятность — оценка по совпадению слов, а не по ОПИ. Обязательна проверка специалистом." : "Режим «только поиск»: вероятность — оценка по совпадению слов, а не по ОПИ. Для обоснованного подбора включите режим Qwen3.8."]);
+      if (!vs.length) warn.push(["red", "Код не определён", "В справочниках не найдено подходящих строк — уточните описание (материал, функция, принцип действия)."]);
+      const res = { s1, hd: { heading: "" }, final: vs[0] || null, alts: vs.slice(1, 3), showAlts: true, warn, critic: null, frags: [], h995, inn, ms: Date.now() - t0 };
       renderAI(res, f, tgt); await saveRec(rec, res); return;
     }
-    const keys = [fullText, ...(s1.keywords_ru || []), ...(s1.product_terms || [])];
-    const budgetNotes = Math.floor(f.notesBudget * 0.45), budgetPsn = Math.floor(f.notesBudget * 0.55);
-    // ---- этап: товарная позиция (номенклатура + Пояснения)
+    const budget = f.notesBudget, bNotes = Math.floor(budget * 0.3), bPsn = Math.floor(budget * 0.35), bRules = Math.floor(budget * 0.35);
+    const stems = rulesStems(keys);
+    // ---- товарная позиция
     step(2, "run");
-    let heads = candidateHeadings(R, s1, tgt);
+    const extra995 = h995.flatMap(x => x.p.codes.map(c => c.slice(0, 4))), extraInn = inn.map(r => r.hs.slice(0, 4));
+    let heads = candidateHeadings(R, s1, tgt, [...extra995, ...extraInn]);
     if (!heads.length) heads = [...new Set((tgt.ru ? R.ru : R.hs).slice(0, 5).map(r => r.code.slice(0, 4)))];
-    let psnH = await psnExcerpt(heads.slice(0, 6), keys, budgetPsn);
-    let hd = await callJSON(promptHeading(f, s1, heads.map(h => headingLine(h, tgt)), notesExcerpt(heads, keys, budgetNotes), psnH.text, tgt.title));
+    let rulesH = rulesBlock(h995, inn, groupRules(heads.slice(0, 5), stems, bRules));
+    let psnH = await psnExcerpt(heads.slice(0, 6), keys, bPsn);
+    let hd = await callJSON(promptHeading(f, s1, heads.map(h => headingLine(h, tgt)), notesExcerpt(heads, keys, bNotes), psnH.text, rulesH, tgt.title), { stage: "heading", stepNo: 2 });
     const proposed = norm(hd.heading).slice(0, 4);
     const other = [...new Set([proposed, ...(hd.other_headings_to_check || []).map(h => norm(h).slice(0, 4))])].filter(h => h.length === 4 && !heads.includes(h));
-    if ((!hd.heading || !heads.includes(norm(hd.heading).slice(0, 4))) && f.expand && other.length) {
+    if ((!hd.heading || !heads.includes(proposed)) && f.expand && other.length) {
       step(2, "run", "дополнительно позиции " + other.join(", "));
-      heads = candidateHeadings(R, s1, tgt, other);
-      psnH = await psnExcerpt(heads.slice(0, 6), keys, budgetPsn);
-      hd = await callJSON(promptHeading(f, s1, heads.map(h => headingLine(h, tgt)), notesExcerpt(heads, keys, budgetNotes), psnH.text, tgt.title));
+      heads = candidateHeadings(R, s1, tgt, [...other, ...extra995]);
+      rulesH = rulesBlock(h995, inn, groupRules(heads.slice(0, 5), stems, bRules));
+      psnH = await psnExcerpt(heads.slice(0, 6), keys, bPsn);
+      hd = await callJSON(promptHeading(f, s1, heads.map(h => headingLine(h, tgt)), notesExcerpt(heads, keys, bNotes), psnH.text, rulesH, tgt.title), { stage: "heading", stepNo: 2 });
     }
     hd.heading = norm(hd.heading).slice(0, 4);
     hd.ranking = (hd.ranking || []).map(r => ({ h: norm(r.heading).slice(0, 4), p: pct(r.probability), why: r.why })).filter(r => heads.includes(r.h));
     if (!heads.includes(hd.heading)) {
       const best = hd.ranking.sort((a, b) => b.p - a.p)[0]?.h || hs1.find(h => heads.includes(h)) || heads[0];
-      warn.push(["red", "Товарная позиция не определена нейросетью однозначно", (hd.heading ? "Названа позиция " + hd.heading + " вне перечня кандидатов — отклонена. " : "Нейросеть не выбрала позицию. ") + "Анализ продолжен по наиболее вероятной позиции " + best + "; уточните описание."]);
+      warn.push(["red", "Товарная позиция не определена нейросетью однозначно", (hd.heading ? "Названа позиция " + hd.heading + " вне перечня кандидатов — отклонена. " : "Нейросеть не выбрала позицию. ") + "Анализ продолжен по наиболее вероятной позиции " + best + "."]);
       step(2, "fail", "взята наиболее вероятная: " + best); hd.heading = best; hd.confidence = "низкая"; hd.forced = true;
     } else step(2, "done", hd.heading + " · " + (hd.confidence || ""));
-    if (psnH.miss.includes(hd.heading)) warn.push(["warn", "Пояснения к позиции " + hd.heading + " не загружены", "Анализ выполнен без текста Пояснений ЕЭК к выбранной позиции."]);
     rec.heading = hd;
-    // ---- этап: подсубпозиция и варианты
+    // ---- подсубпозиция
     step(3, "run");
     const useHeads = [hd.heading];
     const alt = [...hd.ranking.filter(r => r.h !== hd.heading && r.p >= 15).map(r => r.h), ...(hd.rejected || []).map(r => norm(r.heading).slice(0, 4))].find(h => heads.includes(h) && h !== hd.heading);
     if (String(hd.confidence || "").toLowerCase() !== "высокая" && alt) useHeads.push(alt);
     const trees = useHeads.map(h => ({ h, ...headingTree(h, tgt, f.date) }));
-    const allowed = trees.flatMap(t => t.codes), digits = trees[0].base ? leafDigits(trees[0].base) : 10;
+    let allowed = trees.flatMap(t => t.codes); const digits = trees[0].base ? leafDigits(trees[0].base) : 10;
+    // коды из пунктов Разъяснений ФТС — допустимы для итогового выбора, если действуют на дату
+    for (const x of h995) for (const c of x.p.codes) { if (c.length === digits) { if (tgt.ru && ruContext(c).names?.length) allowed.push(c); } else if (c.length >= 6) { const b = textBase(c.slice(0, 4), tgt); const ls = b ? b.nodes.filter(n => n.c.length === digits && n.c.startsWith(c) && validOn(n, f.date)).map(n => n.c) : []; if (ls.length <= 12) allowed.push(...ls); } }
+    allowed = [...new Set(allowed)];
     const treeText = trees.map(t => `### Товарная позиция ${t.h}: ${headingLine(t.h, tgt).split(" | ").pop()}\n${t.text}`).join("\n\n");
-    const psnS = await psnExcerpt(useHeads, keys, Math.floor(budgetPsn / 2));
+    const rulesS = rulesBlock(h995.filter(x => x.p.codes.some(c => useHeads.some(h => c.startsWith(h))) || x.inTitle), inn, groupRules(useHeads, stems, Math.floor(bRules / 2)));
+    const psnS = await psnExcerpt(useHeads, keys, Math.floor(bPsn / 2));
     let sd;
-    if (allowed.length === 1 && !trees[0].text) sd = { code: allowed[0], confidence: hd.confidence, opi: ["ОПИ 1"], rationale: "Товарная позиция не имеет деления на субпозиции.", path: [], variants: [{ code: allowed[0], probability: 100 }] };
+    if (allowed.length === 1 && !trees[0].text) sd = { code: allowed[0], confidence: hd.confidence, opi: ["ОПИ 1"], rationale: "Товарная позиция не имеет деления на субпозиции.", path: [], variants: [{ code: allowed[0], probability: 95 }] };
     else {
-      try { sd = await callJSON(promptSub(f, s1, hd, treeText, notesExcerpt(useHeads, keys, Math.floor(budgetNotes / 2), true), psnS.text, tgt.title, digits)); }
+      try { sd = await callJSON(promptSub(f, s1, hd, treeText, notesExcerpt(useHeads, keys, Math.floor(bNotes / 2), true), psnS.text, rulesS, tgt.title, digits), { stage: "sub", stepNo: 3 }); }
       catch (e) { sd = { code: "", variants: [], rationale: "", error: e.message }; warn.push(["red", "Ошибка нейросети на этапе подсубпозиции", e.message]); }
     }
     const fix = c => { c = norm(c); if (c && !allowed.includes(c) && c.length >= 6) { const m = allowed.filter(x => x.startsWith(c)); if (m.length === 1) return m[0]; } return c; };
     sd.code = fix(sd.code);
-    let raw = (sd.variants || []).map(v => ({ code: fix(v.code), p: pct(v.probability), why: v.why || "", src: ["Qwen3.8: номенклатура"] }));
-    if (sd.code && !raw.some(v => v.code === sd.code)) raw.unshift({ code: sd.code, p: pct(sd.confidence === "высокая" ? 80 : sd.confidence === "средняя" ? 60 : 40), why: sd.rationale || "", src: ["Qwen3.8: номенклатура"] });
-    const rejected = raw.filter(v => !allowed.includes(v.code)).map(v => v.code);
+    let raw = (sd.variants || []).map(v => ({ code: fix(v.code), p: pct(v.probability), why: v.why || "" }));
+    if (sd.code && !raw.some(v => v.code === sd.code)) raw.unshift({ code: sd.code, p: sd.confidence === "высокая" ? 80 : sd.confidence === "средняя" ? 60 : 40, why: sd.rationale || "" });
     raw = raw.filter(v => allowed.includes(v.code));
-    if (rejected.length) warn.push(["warn", "Отклонены коды вне структуры позиции", rejected.join(", ") + " — нет среди действующих 10-значных строк выбранной позиции."]);
-    if (!raw.length) {   // нейросеть не дала допустимого кода — наиболее релевантные строки позиции по поиску
+    if (!raw.length) {
       const pool = (tgt.ru ? R.ru : R.hs.filter(h => h.base === tgt.base)).filter(r => allowed.includes(r.code)).slice(0, 3);
-      raw = (pool.length ? pool.map(r => r.code) : allowed.slice(0, 1)).map((c, i) => ({ code: c, p: i ? 10 : 25, why: "строка выбранной позиции, наиболее близкая по тексту (нейросеть не выбрала подсубпозицию)", src: ["поиск"] }));
-      warn.push(["red", "Подсубпозиция не определена нейросетью", "Показаны наиболее близкие по тексту строки позиции " + hd.heading + " с низкой вероятностью — требуется проверка специалистом."]);
+      raw = (pool.length ? pool.map(r => r.code) : allowed.slice(0, 1)).map((c, i) => ({ code: c, p: i ? 10 : 25, why: "строка позиции, наиболее близкая по тексту" }));
+      warn.push(["red", "Подсубпозиция не определена нейросетью", "Взяты наиболее близкие по тексту строки позиции " + hd.heading + "; требуется проверка специалистом."]);
     }
-    // вероятность кода = вероятность внутри позиции × вероятность позиции (если позиция не однозначна)
     const hp = hd.ranking.find(r => r.h === hd.heading)?.p;
     if (hp && hp < 100) { const s = raw.filter(v => v.code.startsWith(hd.heading)).reduce((a, v) => a + v.p, 0); if (s > hp) raw.forEach(v => { if (v.code.startsWith(hd.heading)) v.p = Math.round(v.p * hp / s); }); }
-    let variants = normalizeVariants(raw);
+    let variants = normalizeVariants(raw).slice(0, 3).map(v => ({ ...v, text: codeText(v.code, tgt).slice(0, 200) }));
     step(3, "done", variants.map(v => fmtCode(v.code) + " " + v.p + "%").join("; "));
-    // ---- этап: официальные документы
+    // ---- итоговая проверка: Qwen3.8 и (параллельно) дополнительная нейросеть
     step(4, "run");
     const codes = [...new Set([...variants.map(v => v.code), ...useHeads])];
-    const hits = searchDocs([...(s1.product_terms || []), ...(s1.keywords_ru || []), f.desc, f.name], codes, [...(hd.opi || []), ...(sd.opi || [])]).slice(0, 8);
-    let dres = { findings: [], conflicts: [], frags: hits.map(x => ({ doc: x.doc, text: x.chunk.text.slice(0, 1800), title: x.chunk.title, why: x.why })) };
-    if (!docsForAnalysis().length) step(4, "fail", "официальные документы не загружены");
-    else if (!hits.length) step(4, "done", "в документах упоминаний товара и кодов-кандидатов нет");
-    else {
-      try {
-        const d = await callJSON(promptDocs(f, s1, variants.map(v => ({ ...v, text: codeText(v.code, tgt).slice(0, 200) })), dres.frags, tgt.title));
-        Object.assign(dres, { findings: d.findings || [], conflicts: d.conflicts || [], mentioned: d.product_mentioned });
-        const adj = new Map((d.variants || []).map(v => [fix(v.code), v]));
-        variants.forEach(v => { const a = adj.get(v.code); if (a) { const np = pct(a.probability); if (np !== v.p) v.docShift = np - v.p; v.p = np; v.basis = a.basis || []; if ((a.basis || []).length) v.src.push("официальные документы"); } });
-        variants = normalizeVariants(variants);
-        step(4, "done", `фрагментов: ${hits.length}; выводов: ${dres.findings.length}`);
-        if ((d.conflicts || []).length) warn.push(["red", "Противоречия в официальных документах", d.conflicts.join(" · ")]);
-        if (dres.findings.some(x => /опроверг/i.test(x.effect || ""))) warn.push(["red", "Официальный документ опровергает один из вариантов", dres.findings.filter(x => /опроверг/i.test(x.effect || "")).map(x => (x.requisites || x.ref) + ": " + x.finding).join(" · ")]);
-      } catch (e) { step(4, "fail", e.message); warn.push(["warn", "Сверка с документами не выполнена", e.message]); }
+    const hits = searchDocs([...(s1.product_terms || []), ...(s1.keywords_ru || []), f.desc, f.name], codes, [...(hd.opi || []), ...(sd.opi || [])]).slice(0, 6);
+    const frags = hits.map(x => ({ doc: x.doc, text: x.chunk.text.slice(0, 1600), title: x.chunk.title, why: x.why }));
+    const own = trees.find(t => variants[0].code.startsWith(t.h)) || trees[0];
+    const rulesF = rulesBlock(h995, inn, groupRules([variants[0].code.slice(0, 4)], stems, Math.floor(bRules / 2)));
+    const finalPrompt = role => promptFinal(f, s1, hd, sd, variants, own.text + (trees.length > 1 ? "\n\n" + trees.filter(t => t !== own).map(t => `### ${t.h}\n${t.text}`).join("\n\n") : ""), rulesF, frags, tgt.title, role);
+    const criticBy = sec.id && ready(sec.id) && sec.id !== LLMSTATE.active && f.critic ? sec.id : "";
+    const [pr, cr] = await Promise.allSettled([callJSON(finalPrompt("main"), { stage: "final", stepNo: 4 }), criticBy ? callJSON(finalPrompt("critic"), { who: criticBy, stage: "final" }) : Promise.resolve(null)]);
+    let fin = pr.status === "fulfilled" ? pr.value : null, critic = cr.status === "fulfilled" ? cr.value : null;
+    if (!fin) warn.push(["warn", "Итоговая проверка Qwen3.8 не выполнена", pr.reason?.message || ""]);
+    if (cr.status === "rejected") warn.push(["warn", "Дополнительная нейросеть не ответила", cr.reason?.message || ""]);
+    const pick = c => { c = fix(c); return allowed.includes(c) ? c : ""; };
+    let finalCode = pick(fin?.final_code) || variants[0].code, prob = fin && pick(fin.final_code) && /\d/.test(String(fin.probability)) ? pct(fin.probability) : variants[0].p;
+    if (fin && fin.final_code && !pick(fin.final_code)) warn.push(["red", "Итоговый код нейросети отклонён", `${fin.final_code} — нет среди действующих кодов структуры позиции; оставлен код ${fmtCode(finalCode)}.`]);
+    let alts = [...(fin?.alternatives || []).map(a => ({ code: pick(a.code), p: pct(a.probability), why: a.why || "" })), ...variants.map(v => ({ code: v.code, p: v.p, why: v.why }))].filter(a => a.code && a.code !== finalCode);
+    alts = alts.filter((a, i) => alts.findIndex(b => b.code === a.code) === i);
+    if (critic) {
+      critic.by = criticBy; critic.code = pick(critic.final_code); critic.agree = critic.code === finalCode;
+      if (!critic.agree) {
+        warn.push(["red", "Дополнительная нейросеть предлагает другой код", `${PROVIDERS[criticBy].title}: ${critic.code ? fmtCode(critic.code) : critic.final_code || "—"} (${pct(critic.probability)}%). ${critic.justification || ""}`]);
+        prob = Math.min(prob, 65);
+        if (critic.code) { alts = alts.filter(a => a.code !== critic.code); alts.unshift({ code: critic.code, p: pct(critic.probability), why: "вывод дополнительной нейросети: " + (critic.justification || "") }); }
+      }
     }
-    // ---- этап: база
+    // калибровка: вероятность не выше обоснованной
+    const cover = await termCoverage(terms, hd.heading, tgt, hits);
+    if (hd.forced) prob = Math.min(prob, 50);
+    if (!cover.found && hd.term_found === false) { prob = Math.min(prob, 60); warn.push(["red", "Наименование товара не найдено в официальных текстах", `«${terms.join(", ")}» нет в тексте позиции, Пояснениях, правилах и документах; код определён по признакам товара — высок риск ошибки.`]); }
+    const rule995 = h995.find(x => x.p.codes.some(c => finalCode.startsWith(c) || c.startsWith(finalCode)));
+    const conflict995 = h995.find(x => x === h995[0] && x.inTitle && x.cov >= 0.5 && x.p.codes.length && !x.p.codes.some(c => finalCode.startsWith(c.slice(0, Math.min(c.length, 10)))));
+    if (conflict995 && !rule995) warn.push(["red", `Код расходится с пунктом ${conflict995.p.n} Разъяснений ФТС России № 995`, `«${conflict995.p.title}»: ${conflict995.p.codes.map(c => fmtCode(c)).join(", ")}. Проверьте, совпадают ли признаки товара с описанными в пункте.`]);
+    if ((fin?.conflicts || []).length) warn.push(["red", "Противоречия между источниками", fin.conflicts.join(" · ")]);
+    step(4, critic && !critic.agree ? "fail" : "done", `${fmtCode(finalCode)} · ${prob}%${critic ? " · доп. нейросеть: " + (critic.agree ? "согласна" : "другой код") : ""}`);
+    // ---- база
     step(5, "run");
-    variants = verifyVariants(variants, tgt, f, useHeads);
-    const bad = variants.filter(v => !v.ok);
-    step(5, bad.length ? "fail" : "done", variants.length + " код(ов); " + (bad.length ? "не подтверждено: " + bad.map(v => v.code).join(", ") : "все подтверждены"));
-    // ---- этап: перекрёстная проверка (дополнительная нейросеть, иначе Qwen3.8)
-    let critic = null; const criticBy = sec.id && ready(sec.id) && sec.id !== LLMSTATE.active ? sec.id : LLMSTATE.active;
-    if (f.critic && variants[0]) {
-      step(6, "run");
-      try {
-        const own = trees.find(t => variants[0].code.startsWith(t.h)) || trees[0];
-        critic = await callJSON(promptCritic(f, s1, hd, { code: variants[0].code, why: variants[0].why || sd.rationale }, variants, own.text, heads.map(h => headingLine(h, tgt)), notesExcerpt([hd.heading], keys, Math.floor(budgetNotes / 2)), tgt.title), criticBy);
-        critic.by = criticBy; critic.proposed_code = norm(critic.proposed_code);
-        if (critic.proposed_code && !allowed.includes(critic.proposed_code)) { critic.proposed_note = "предложенного кода нет в структуре позиции — не учтён"; }
-        else if (critic.proposed_code && !critic.agree && !variants.some(v => v.code === critic.proposed_code)) {
-          variants.push(...verifyVariants([{ code: critic.proposed_code, p: Math.max(5, pct(critic.proposed_probability) || 15), why: "предложен при перекрёстной проверке: " + (critic.issues || []).join("; "), src: ["перекрёстная проверка"] }], tgt, f, useHeads));
-          variants = normalizeVariants(variants);
-        }
-        step(6, critic.agree ? "done" : "fail", (critic.agree ? "согласна" : "есть замечания" + (critic.proposed_code ? " → " + critic.proposed_code : "")) + " · " + PROVIDERS[criticBy].title);
-      } catch (e) { step(6, "fail", e.message); }
-    } else step(6, "fail", f.critic ? "пропущено" : "выключено");
-    // ---- оценка надёжности: красные предупреждения
-    const top = variants[0];
-    const cover = await termCoverage(s1.product_terms?.length ? s1.product_terms : [f.name || f.desc.split(/[,.;]/)[0]], hd.heading, tgt, hits);
-    if (!top) warn.push(["red", "Код не определён", "Ни один вариант не прошёл проверку по базе. Уточните описание товара."]);
-    else {
-      if (top.p < 70) warn.push(["red", `Возможна неточность: вероятность основного кода ${top.p}%`, "Вероятность ниже 70% — код требует проверки специалистом; при необходимости — предварительное решение ФТС России."]);
-      if (String(hd.confidence || "").toLowerCase() === "низкая" && !hd.forced) warn.push(["red", "Низкая уверенность в выборе товарной позиции", hd.rationale || ""]);
-      if (!top.ok) warn.push(["red", "Основной код не подтверждён базой", top.checks.filter(c => c[0] !== "ok").map(c => c[1]).join(" · ")]);
-      if (variants.length > 1 && variants[1].p >= top.p * 0.75) warn.push(["red", "Близкие по вероятности варианты", `${fmtCode(top.code)} — ${top.p}% и ${fmtCode(variants[1].code)} — ${variants[1].p}%: выбор зависит от признаков, указанных в вопросах ниже.`]);
-    }
-    if (critic && !critic.agree) warn.push(["red", "Перекрёстная проверка не согласна с основным кодом", `${PROVIDERS[critic.by].title} (риск: ${critic.risk_level || "—"}): ${(critic.issues || []).join(" · ")}${critic.proposed_code ? " Предложен код " + fmtCode(critic.proposed_code) + (critic.proposed_note ? " (" + critic.proposed_note + ")" : "") : ""}`]);
-    if (!cover.found && hd.term_found === false) warn.push(["red", "Наименование товара не найдено в официальных текстах", `Термины «${(s1.product_terms || []).join(", ") || f.desc.slice(0, 60)}» отсутствуют в тексте позиции, Пояснениях и загруженных документах; Qwen3.8 также не нашла прямого упоминания. Код определён по признакам (ОПИ 1, 3, 4) — высок риск ошибки.`]);
-    else if (!cover.found) warn.push(["warn", "Прямого упоминания товара в официальных текстах нет", "Код определён по признакам товара; Qwen3.8 указала, что товар охватывается текстом позиции/Пояснений."]);
-    const res = { s1, hd, sd, variants, warn, critic, docs: dres, heads, trees: treeText, cover, useHeads };
+    let [final] = verifyVariants([{ code: finalCode, p: prob, why: fin?.justification || sd.rationale || "" }], tgt, f, useHeads);
+    alts = verifyVariants(alts.slice(0, 4), tgt, f, useHeads).slice(0, 2);
+    if (!final || !final.ok) { warn.push(["red", "Итоговый код не подтверждён базой", final ? final.checks.filter(c => c[0] !== "ok").map(c => c[1]).join(" · ") : "код не найден"]); if (final) final.p = Math.min(final.p, 30); }
+    step(5, final?.ok ? "done" : "fail", final ? final.verify : "не подтверждён");
+    if (final && final.p < 70) warn.unshift(["red", `Возможна неточность: достоверность кода ${final.p}%`, "Вероятность ниже 70% — код требует проверки специалистом; для правовой определённости — предварительное решение ФТС России."]);
+    if (String(hd.confidence || "").toLowerCase() === "низкая" && !hd.forced) warn.push(["red", "Низкая уверенность в выборе товарной позиции", hd.rationale || ""]);
+    const doubts = (fin?.doubts || []).filter(Boolean);
+    const showAlts = !!final && alts.length > 0 && (final.p < 80 || (critic && !critic.agree) || doubts.length > 0 || warn.some(w => w[0] === "red"));
+    const res = { s1, hd, sd, final, alts: showAlts ? alts : [], showAlts, fin, doubts, warn, critic, frags, h995, inn, rule995, cover, trees: treeText, ms: Date.now() - t0 };
     renderAI(res, f, tgt);
     await saveRec(rec, res);
   } catch (e) {
-    // правило: работа не завершается ошибкой — выдаются результаты поиска и предупреждение
     console.error(e);
-    renderAlert("#ai-out", "red", "Возможна ошибка: подбор прерван", e.message + " Ниже — кандидаты по поиску в справочниках; код требует проверки специалистом.");
+    renderAlert("#ai-out", "red", "Возможна ошибка: подбор прерван", e.message + " Ниже — кандидаты по поиску в справочниках (раскройте «Справочно»); код требует проверки специалистом.");
+    $("#res-wrap").open = true;
   }
   finally { $("#btn-run").disabled = false; }
 }
-/* проверка вариантов по базе + ставки + статистика */
 function verifyVariants(vs, tgt, f, heads = []) {
   return vs.map(v => {
     const r = verifyCode(v.code, null, tgt, f.date, heads);
     const rate = tgt.ru ? (f.dir === "export" ? exportRate(v.code) : importRate(v.code, f.date)) : { known: false, text: tgt.base.byCode.get(v.code)?.r || "—", key: -1 };
-    return { ...v, ok: r.ok, checks: r.checks, verify: r.summary, rate, stat: tgt.ru || (tgt.base.meta.digits || 0) >= 6 ? statFor(v.code, f.dir) : null, text: codeText(v.code, tgt) };
+    return { ...v, ok: r.ok, checks: r.checks, verify: r.summary, rate, stat: tgt.ru || (tgt.base.meta.digits || 0) >= 6 ? statShare(v.code, f.dir) : null, text: codeText(v.code, tgt) };
   }).filter(v => v.ok || v.checks.some(c => c[0] === "ok"));
 }
+
 function verifyCode(code, allowed, tgt, date, heads) {
   const out = { ok: false, code, checks: [], summary: "" };
   if (!code) { out.summary = "код не выбран"; out.checks.push(["err", "Код не выбран — требуется уточнение описания"]); return out; }
@@ -1396,17 +1577,6 @@ function verifyCode(code, allowed, tgt, date, heads) {
   }
   return out;
 }
-function decisionOf(res) {
-  const t = res.variants[0] || {};
-  return { code: t.code || "", p: t.p || 0, ok: !!t.ok, verify: t.verify || "", heading: res.hd.heading, headingConfidence: res.hd.confidence, confidence: t.p ? t.p + "%" : "", variants: res.variants.map(v => ({ code: v.code, p: v.p, rate: v.rate?.text, stat: v.stat?.usd || 0 })), warnings: res.warn.map(w => w[1]), red: res.warn.some(w => w[0] === "red"), critic: res.critic };
-}
-async function saveRec(rec, res) {
-  rec.decision = decisionOf(res);
-  rec.res = JSON.parse(JSON.stringify({ ...res, docs: { ...res.docs, frags: (res.docs?.frags || []).map(x => ({ title: x.title, why: x.why, text: x.text.slice(0, 600), doc: { requisites: x.doc.requisites || x.doc.title, title: x.doc.title } })) } }));
-  try { await DB.put("history", rec); } catch (e) { console.warn(e); }
-  LAST = rec; LAST.res = res;
-}
-
 /* ---------------- отрисовка ---------------- */
 function renderAlert(sel, cls, title, text) { $(sel).insertAdjacentHTML("beforeend", `<div class="alert ${cls}"><b>${esc(title)}</b>${esc(text)}</div>`); }
 function linksFor(code, ru = true, baseId = "") {
@@ -1448,87 +1618,78 @@ function paginate(arr, per, listSel, pagerSel, fn) {
   const show = p => { $(listSel).innerHTML = arr.slice(p * per, (p + 1) * per).map(fn).join(""); $(pagerSel).innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) => `<button class="${i === p ? "cur" : ""}" data-p="${i}">${i + 1}</button>`).join("") : ""; $$(pagerSel + " button").forEach(b => b.onclick = () => show(+b.dataset.p)); };
   show(0);
 }
-/* ---------------- отрисовка результата ---------------- */
-let SORT = LS.get("tnved.sort", "rate");
-function setSort(s) { SORT = s; LS.set("tnved.sort", s); if (LAST?.res) renderAI(LAST.res, LAST.form, targetInfo(LAST.form.target)); }
+/* ---------------- отрисовка результата: один код + (при сомнениях) два близких варианта ---------------- */
 function fmtUSD(v) { if (!v) return "нет данных"; return v >= 1e9 ? (v / 1e9).toFixed(2).replace(".", ",") + " млрд $" : v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " млн $" : v >= 1e3 ? Math.round(v / 1e3) + " тыс. $" : Math.round(v) + " $"; }
-function variantsTable(vs, f, tgt) {
-  const base = tgt.ru ? null : tgt.base.meta, exp = f.dir === "export";
-  const topCode = [...vs].sort((a, b) => b.p - a.p)[0]?.code;
-  const sorted = [...vs].sort(SORT === "rate" ? (a, b) => (b.rate?.key ?? -1) - (a.rate?.key ?? -1) || b.p - a.p : (a, b) => b.p - a.p);
-  const h6 = new Map(); vs.forEach(v => { if (v.stat) h6.set(v.code.slice(0, 6), v.stat.usd); });
-  const tot = [...h6.values()].reduce((a, x) => a + x, 0), maxU = Math.max(0, ...h6.values());
-  const rows = sorted.map((v, i) => {
-    const st = v.stat, share = st && tot ? Math.round(st.usd / tot * 100) : null;
-    return `<tr class="${v.code === topCode ? "top" : ""}"><td class="num">${i + 1}</td>
-      <td><span class="code">${fmtCode(v.code, base)}</span>${v.code === topCode ? '<br><span class="tag ok">основной</span>' : ""}${v.ok ? "" : '<br><span class="tag err">не подтверждён</span>'}<div class="small">${linksFor(v.code, tgt.ru, tgt.ru ? "" : tgt.base.meta.id)}</div></td>
-      <td class="small">${refsHTML(v.text || "")}${v.why ? `<div class="muted" style="margin-top:3px">${esc(v.why)}</div>` : ""}${(v.basis || []).length ? `<div style="margin-top:3px"><b>Документы:</b> ${esc(v.basis.join("; "))}</div>` : ""}</td>
-      <td class="num"><b style="font-size:18px">${v.p}%</b>${v.docShift ? `<div class="small muted">${v.docShift > 0 ? "+" : ""}${v.docShift} по документам</div>` : ""}<div class="pbar"><i style="width:${v.p}%"></i></div></td>
-      <td class="num small">${st ? `${fmtUSD(st.usd)}${share !== null ? `<br>${share}% среди вариантов` : ""}${vs.filter(x => x.code.slice(0, 6) === v.code.slice(0, 6)).length > 1 ? `<br><span class="muted">общий для ГС ${v.code.slice(0, 4)} ${v.code.slice(4, 6)}</span>` : ""}${st.usd && st.usd === maxU && h6.size > 1 ? '<br><span class="tag navy">чаще всего</span>' : ""}` : "—"}</td>
-      <td class="rate small">${esc(v.rate?.text || "—")}${v.rate?.conditional ? '<div class="muted">ставка зависит от характеристик товара (позиция «из»)</div>' : ""}</td></tr>`;
-  }).join("");
-  const S = EXTRA.stats;
-  return `<div class="sortsw">Сортировка: ${SORT === "rate" ? "<b>по ставке пошлины (от высокой к низкой)</b>" : `<a onclick="setSort('rate')">по ставке пошлины</a>`} · ${SORT === "prob" ? "<b>по вероятности</b>" : `<a onclick="setSort('prob')">по вероятности</a>`}</div>
-  <table class="t var"><tr><th style="width:34px">№</th><th style="width:150px">Код</th><th>Наименование по номенклатуре · основание</th><th style="width:110px">Вероятность</th><th style="width:150px">${exp ? "Экспорт из РФ" : "Импорт в РФ"}: объём ${S ? S.year : ""}</th><th>${exp ? "Вывозная пошлина (ПП РФ № 2068)" : "Ввозная пошлина (ЕТТ ЕАЭС) на " + iso2dmy(f.date)}</th></tr>${rows}</table>
-  <p class="small muted">${exp ? `Ставки вывозных пошлин — ПП РФ от 27.11.2021 № 2068 (ред. от ${iso2dmy(EXTRA.exp?.edition || "")}), источник: ${esc(EXTRA.exp?.source || "—")}. ${esc(EXTRA.exp?.caveat || "")}` : "Ставки ввозных пошлин — ЕТТ ЕАЭС (полный текст ЕЭК; с учётом примечаний к ЕТТ на дату). НДС, акцизы, антидемпинговые пошлины и запреты не учтены — проверьте по коду (кнопка «Такса»)."}
-  Объём: ${S ? esc(S.note || "") : "статистика не загружена"} Объём — ориентир частоты использования кода, не основание классификации. При сортировке по ставке чисто специфические ставки (без адвалорной части) ставятся после адвалорных — сравнение условное.</p>`;
+function statHTML(st, dir) {
+  if (!st) return '<span class="muted">статистика не загружена</span>';
+  if (!st.usd) return `<span class="muted">нет данных по субпозиции ГС ${st.h6.slice(0, 4)} ${st.h6.slice(4)} (${st.year})</span>`;
+  return `<b>${st.share !== null ? String(st.share).replace(".", ",") + "%" : "—"}</b> ${dir === "export" ? "экспорта" : "импорта"} РФ по позиции ${st.h4}<div class="small muted">${fmtUSD(st.usd)} из ${fmtUSD(st.tot)} · ГС ${st.h6.slice(0, 4)} ${st.h6.slice(4)} · ${st.year}</div>`;
 }
 function renderAI(res, f, tgt) {
-  const { s1, hd, sd = {}, variants, warn, critic, docs, trees, cover } = res;
-  const base = tgt.ru ? null : tgt.base.meta, top = [...variants].sort((a, b) => b.p - a.p)[0];
-  const cls = c => ({ "высокая": "ok", "средняя": "warn", "низкая": "err" }[String(c || "").toLowerCase()] || "");
+  const { s1, hd, sd = {}, final, alts, warn, critic, fin, doubts = [], h995 = [], inn = [], frags = [], cover, rule995 } = res;
+  const base = tgt.ru ? null : tgt.base.meta, exp = f.dir === "export";
   const list = (t, a) => (a || []).filter(Boolean).length ? `<h3>${t}</h3><ul>${a.filter(Boolean).map(q => `<li>${esc(q)}</li>`).join("")}</ul>` : "";
-  const table = (rows, head) => rows.length ? `<table class="t"><tr><th style="width:150px">${head}</th><th>Почему не подходит</th></tr>${rows.map(([a, b]) => `<tr><td><span class="code">${esc(a)}</span></td><td>${esc(b)}</td></tr>`).join("")}</table>` : "";
   const red = warn.filter(w => w[0] === "red"), yel = warn.filter(w => w[0] !== "red");
+  const pcls = p => p >= 80 ? "ok" : p >= 60 ? "warn" : "err";
+  const row = (v, main) => `<tr class="${main ? "top" : ""}"><td><span class="code" style="${main ? "font-size:20px" : ""}">${fmtCode(v.code, base)}</span>${main ? "" : '<br><span class="tag">вариант</span>'}<div class="small">${linksFor(v.code, tgt.ru, tgt.ru ? "" : tgt.base.meta.id)}</div></td>
+    <td class="small">${refsHTML(v.text || "")}${v.why ? `<div class="muted" style="margin-top:4px">${esc(v.why)}</div>` : ""}</td>
+    <td class="num"><b style="font-size:${main ? 22 : 17}px">${v.p}%</b><div class="pbar"><i style="width:${v.p}%"></i></div><div class="small muted">достоверность</div></td>
+    <td class="small">${statHTML(v.stat, f.dir)}</td>
+    <td class="rate small">${esc(v.rate?.text || "—")}${v.rate?.conditional ? '<div class="muted">ставка зависит от характеристик (позиция «из»)</div>' : ""}</td></tr>`;
   const who = LAST_PROVIDER();
-  const html = `<div class="panel ai"><div class="meta small muted" style="text-transform:uppercase;letter-spacing:.8px;font-weight:700">Проект решения по классификации · ${esc(dirTitle(f.dir))} · ${esc(who)}</div>
+  const html = `<div class="panel ai"><div class="meta small muted" style="text-transform:uppercase;letter-spacing:.8px;font-weight:700">Заключение по классификации · ${esc(dirTitle(f.dir))} · ${esc(who)}${res.ms ? " · " + Math.round(res.ms / 1000) + " с" : ""}</div>
   ${red.map(([, t, x]) => `<div class="alert red"><b>⚠ ${esc(t)}</b>${esc(x)}</div>`).join("")}
-  <div class="decision"><span class="big">${top ? fmtCode(top.code, base) : "—"}</span>${top ? `<span class="tag ${top.p >= 70 ? "ok" : top.p >= 50 ? "warn" : "err"}">вероятность ${top.p}%</span><span class="tag ${top.ok ? "ok" : "err"}">${top.ok ? "проверено по базе" : "не подтверждено"}</span>` : ""}
-    ${critic ? `<span class="tag ${critic.agree ? "ok" : "err"}">${critic.agree ? "перекрёстная проверка: согласна" : "перекрёстная проверка: замечания"}</span>` : ""}${red.length ? '<span class="tag err">возможна неточность</span>' : ""}</div>
-  ${top ? `<p style="margin:6px 0">${esc(tgt.ru ? ruLine(top.code).split(" | ")[0] : top.text)}</p>` : ""}
-  ${variants.length ? `<h3>Варианты кода (не более 5)</h3>${variantsTable(variants, f, tgt)}` : ""}
+  ${final ? `<div class="decision"><span class="big">${fmtCode(final.code, base)}</span><span class="tag ${pcls(final.p)}">достоверность ${final.p}%</span><span class="tag ${final.ok ? "ok" : "err"}">${final.ok ? "проверено по базе" : "не подтверждено"}</span>${critic ? `<span class="tag ${critic.agree ? "ok" : "err"}">${critic.agree ? "перекрёстная проверка: тот же код" : "перекрёстная проверка: другой код"}</span>` : ""}${rule995 ? `<span class="tag navy">Разъяснения ФТС № 995, п. ${rule995.p.n}</span>` : ""}</div>
+  <table class="t var"><tr><th style="width:170px">Код</th><th>Наименование по ТН ВЭД · основание</th><th style="width:110px">Вероятность</th><th style="width:190px">Частота использования (${exp ? "экспорт" : "импорт"})</th><th style="width:200px">${exp ? "Вывозная пошлина (ПП РФ № 2068)" : "Ввозная пошлина (ЕТТ) на " + iso2dmy(f.date)}</th></tr>
+  ${row(final, true)}${(alts || []).map(a => row(a, false)).join("")}</table>
+  ${alts?.length ? `<p class="small"><b>Почему показаны варианты:</b> есть объективные сомнения в итоговом коде — ниже указано, при каких признаках товара верен каждый из них.</p>` : `<p class="small muted">Альтернативы не показаны: сомнений, способных изменить код, не выявлено.</p>`}` : `<div class="alert red"><b>Код не определён</b>Уточните описание товара.</div>`}
+  ${fin?.justification ? `<h3>Обоснование</h3><p>${esc(fin.justification)}</p>` : hd.rationale ? `<h3>Обоснование</h3><p>${esc(hd.rationale)} ${esc(sd.rationale || "")}</p>` : ""}
+  ${list("Применённые обязательные правила и документы", [...(fin?.rules_applied || []), ...(hd.rules_applied || [])].filter((x, i, a) => a.indexOf(x) === i))}
+  ${list("Сомнения", doubts)}
   ${yel.map(([, t, x]) => `<div class="alert warn"><b>${esc(t)}</b>${esc(x)}</div>`).join("")}
-  ${hd.heading ? `<h3>1. Номенклатура: товарная позиция <span class="code">${esc(hd.heading)}</span> ${hd.confidence ? `<span class="tag ${cls(hd.confidence)}">${esc(hd.confidence)}</span>` : ""} ${(hd.opi || []).filter(o => /ОПИ/i.test(o)).map(o => `<span class="tag">${esc(o)}</span>`).join("")}</h3>
-  <p class="small muted">${esc(headingLine(hd.heading, tgt))}</p>
-  ${(hd.ranking || []).length ? `<p class="small"><b>Оценка позиций:</b> ${hd.ranking.map(r => `${esc(r.h)} — ${r.p}%${r.why ? " (" + esc(r.why) + ")" : ""}`).join("; ")}</p>` : ""}
-  <p>${esc(hd.rationale || "")}</p>${list("Применённые примечания", hd.notes_applied)}${list("Использованные Пояснения ЕЭК", hd.explanations_used)}
-  ${table((hd.rejected || []).filter(r => norm(r.heading).length >= 4).map(r => [norm(r.heading).slice(0, 4), r.why]), "Позиция")}` : ""}
-  ${sd.rationale ? `<h3>2. Номенклатура: подсубпозиция ${(sd.opi || []).map(o => `<span class="tag">${esc(o)}</span>`).join("")}</h3>
-  ${(sd.path || []).length ? `<p class="small muted">${esc(sd.path.join(" › "))}</p>` : ""}<p>${esc(sd.rationale || "")}</p>
-  ${table((sd.siblings_rejected || []).filter(r => r.code && !/^код/i.test(r.code)).map(r => [r.code, r.why]), "Уровень / код")}` : ""}
-  ${hd.heading ? `<h3>3. Официальные документы</h3>${docsBlock(docs)}` : ""}
-  ${list("Вопросы для уточнения (могут изменить код)", [...(s1?.ambiguities || []), ...(hd.questions || []), ...(sd.questions || [])])}${list("Риски", sd.risks)}
-  ${critic ? `<h3>4. Перекрёстная проверка · ${esc((PROVIDERS[critic.by]?.title || "").replace(" — основная нейросеть", ""))}</h3><p>${critic.agree ? "Согласна с основным кодом." : "Не согласна." + (critic.proposed_code ? " Предложен код " + esc(fmtCode(critic.proposed_code, base)) + (critic.proposed_note ? " (" + esc(critic.proposed_note) + ")" : "") + "." : "")} Риск: ${esc(critic.risk_level || "—")}.</p>${list("Замечания", critic.issues)}` : ""}
-  ${cover ? `<p class="small"><b>Наименование товара в официальных текстах:</b> ${cover.found ? "найдено — " + esc(cover.where.join(", ")) : "не найдено"}.</p>` : ""}
-  <details class="more"><summary>Проверка вариантов по базе</summary>${variants.map(v => `<p class="small" style="margin:6px 0 2px"><span class="code">${fmtCode(v.code, base)}</span></p><ul class="steps">${v.checks.map(([k, t]) => `<li class="${k === "ok" ? "done" : k === "err" ? "fail" : "run"}">${esc(t)}</li>`).join("")}</ul>`).join("")}</details>
-  ${trees ? `<details class="more"><summary>Структура позиции, переданная нейросети</summary><pre class="code">${esc(trees)}</pre></details>` : ""}
+  <details class="more"><summary>Ход анализа: позиция ${esc(hd.heading || "—")}, ОПИ, правила, документы</summary>
+    ${hd.heading ? `<p class="small"><b>Товарная позиция ${esc(hd.heading)}</b> (${esc(hd.confidence || "—")}; ${(hd.opi || []).map(esc).join(", ")}): ${esc(hd.rationale || "")}</p>${(hd.ranking || []).length ? `<p class="small">Оценка позиций: ${hd.ranking.map(r => `${esc(r.h)} — ${r.p}%`).join("; ")}</p>` : ""}` : ""}
+    ${(sd.path || []).length ? `<p class="small"><b>Путь по структуре:</b> ${esc(sd.path.join(" › "))}</p>` : ""}${sd.rationale ? `<p class="small"><b>Подсубпозиция:</b> ${esc(sd.rationale)}</p>` : ""}
+    <p class="small"><b>Разъяснения ФТС России № 995 (ред. № 641):</b> ${h995.length ? h995.map(x => `п. ${x.p.n} «${esc(x.p.title)}» → ${x.p.codes.map(c => fmtCode(c)).join(", ") || "—"}`).join("; ") : "совпадающих пунктов нет"}.</p>
+    ${inn.length ? `<p class="small"><b>Таблица INN (справочная):</b> ${inn.map(r => `${esc(r.n)} → ГС ${r.hs.slice(0, 4)}.${r.hs.slice(4)}`).join("; ")}.</p>` : ""}
+    <p class="small"><b>Документы:</b> ${frags.length ? frags.map((x, i) => `[Д${i + 1}] ${esc(x.doc.requisites || x.doc.title)}`).join("; ") : "совпадений в загруженных документах нет"}.</p>
+    ${cover ? `<p class="small"><b>Наименование товара в официальных текстах:</b> ${cover.found ? "найдено — " + esc(cover.where.join(", ")) : "не найдено"}.</p>` : ""}
+    ${critic ? `<p class="small"><b>Дополнительная нейросеть (${esc(PROVIDERS[critic.by]?.title || "")}):</b> ${critic.code ? fmtCode(critic.code) : esc(critic.final_code || "—")} · ${pct(critic.probability)}% — ${esc(critic.justification || "")}</p>` : ""}
+    ${final ? `<ul class="steps">${final.checks.map(([k, t]) => `<li class="${k === "ok" ? "done" : k === "err" ? "fail" : "run"}">${esc(t)}</li>`).join("")}</ul>` : ""}
+  </details>
+  ${list("Что уточнить (может изменить код)", [...(s1?.missing || []), ...(sd.questions || [])].slice(0, 6))}
+  <p class="small muted">Частота использования — доля 6-значной субпозиции ГС в ${exp ? "экспорте" : "импорте"} России по товарной позиции, по стоимости (зеркальная статистика UN Comtrade${EXTRA.stats ? ", " + EXTRA.stats.year : ""}; ФТС России с 2022 г. не публикует детальную статистику по кодам). Это ориентир распространённости, а не основание классификации. ${exp ? "Ставки — ПП РФ от 27.11.2021 № 2068 (ред. от " + iso2dmy(EXTRA.exp?.edition || "") + "); пошлины по формулам иных актов проверяйте отдельно." : "Ставки — ЕТТ ЕАЭС с учётом примечаний на дату; НДС, акцизы, антидемпинговые пошлины и запреты не учтены."}</p>
   <div class="btns noprint"><button class="btn small sec" onclick="copyReport()">Копировать</button><button class="btn small sec" onclick="downloadReport()">Скачать .md</button><button class="btn small sec" onclick="window.print()">Печать</button></div>
   <p class="small muted" style="margin-top:10px">Проект подготовлен автоматически и требует проверки специалистом. Классификацию при декларировании осуществляет декларант (ст. 20 ТК ЕАЭС); для правовой определённости — предварительное решение таможенного органа (ст. 21–23 ТК ЕАЭС).</p></div>`;
   $("#ai-out").innerHTML = html;
 }
 function LAST_PROVIDER() { const id = LLMSTATE.active; return id && PROVIDERS[id] ? PROVIDERS[id].title.replace(" — основная нейросеть", "") + " · " + (pcfg(id).model || "").replace("{folder}", "…") : ""; }
-function docsBlock(d) {
-  if (!d) return "";
-  const n = docsForAnalysis().length;
-  if (!n) return `<div class="alert warn"><b>Официальные документы не загружены</b>Сверка с письмами и разъяснениями не выполнена — <a data-page="docs">загрузить</a>.</div>`;
-  if (!d.frags.length) return `<p class="small">В ${n} официальн. документ(ах) упоминаний товара и кодов-кандидатов не найдено — вероятности определены по номенклатуре и Пояснениям.</p>`;
-  return `${(d.findings || []).length ? `<table class="t"><tr><th style="width:230px">Документ</th><th>Вывод применительно к товару</th><th style="width:110px">Влияние</th></tr>${d.findings.map(x => `<tr><td class="small">${esc(x.requisites || x.ref || "")}</td><td class="small">${esc(x.finding || "")}</td><td><span class="tag ${/подтвер/i.test(x.effect) ? "ok" : /опроверг/i.test(x.effect) ? "err" : ""}">${esc(x.effect || "")}</span></td></tr>`).join("")}</table>` : `<p class="small">Нейросеть не нашла в фрагментах сведений, влияющих на выбор.</p>`}
-  <details class="more"><summary>Фрагменты документов, переданные на анализ (${d.frags.length})</summary>${d.frags.map((x, i) => `<p class="small"><b>[Д${i + 1}] ${esc(x.doc.requisites || x.doc.title)}</b> · ${esc(x.title)}${x.why?.length ? " · " + esc(x.why.join(", ")) : ""}</p><pre class="code" style="white-space:pre-wrap">${esc(x.text.slice(0, 900))}${x.text.length > 900 ? "…" : ""}</pre>`).join("")}</details>`;
+function decisionOf(res) {
+  const t = res.final || {};
+  return { code: t.code || "", p: t.p || 0, ok: !!t.ok, verify: t.verify || "", heading: res.hd?.heading, confidence: t.p ? t.p + "%" : "", rate: t.rate?.text || "", share: t.stat?.share ?? null,
+    variants: [t, ...(res.alts || [])].filter(v => v.code).map(v => ({ code: v.code, p: v.p, rate: v.rate?.text, share: v.stat?.share ?? null })), warnings: res.warn.map(w => w[1]), red: res.warn.some(w => w[0] === "red"), critic: res.critic ? { by: res.critic.by, code: res.critic.code, agree: res.critic.agree } : null };
+}
+async function saveRec(rec, res) {
+  rec.decision = decisionOf(res);
+  rec.res = JSON.parse(JSON.stringify({ ...res, h995: (res.h995 || []).map(x => ({ n: x.p.n, title: x.p.title, codes: x.p.codes })), rule995: res.rule995 ? { n: res.rule995.p.n } : null, frags: (res.frags || []).map(x => ({ title: x.title, req: x.doc.requisites || x.doc.title })) }));
+  try { await DB.put("history", rec); } catch (e) { console.warn(e); }
+  LAST = rec; LAST.res = res;
 }
 function reportMD(rec = LAST) {
   if (!rec) return "";
-  const r = rec.res, d = rec.decision || {}, h = r?.hd || rec.heading || {};
-  const vs = r?.variants || [];
-  return [`# Проект классификации товара`, `Дата: ${iso2dmy(rec.ts.slice(0, 10))} · Номенклатура: ${rec.target} · Направление: ${dirTitle(rec.form.dir)} · Нейросеть: ${rec.provider ? PROVIDERS[rec.provider]?.title : "—"} ${rec.model || ""}`, ``, `## Товар`, describeForm(rec.form), ``,
-    ...(r?.warn || []).filter(w => w[0] === "red").map(w => `> **ВНИМАНИЕ: ${w[1]}.** ${w[2]}`), ``,
-    `## Варианты кода (вероятность; ставка; объём ${rec.form.dir === "export" ? "экспорта" : "импорта"})`, `| № | Код | Вероятность | ${rec.form.dir === "export" ? "Вывозная пошлина" : "Ввозная пошлина"} | Объём (HS6) | Наименование |`, `|---|---|---|---|---|---|`,
-    ...vs.map((v, i) => `| ${i + 1} | ${fmtCode(v.code)} | ${v.p}% | ${(v.rate?.text || "—").replace(/\|/g, "/")} | ${v.stat ? fmtUSD(v.stat.usd) : "—"} | ${(v.text || "").replace(/\|/g, "/").slice(0, 120)} |`), ``,
-    `## 1. Товарная позиция ${h.heading || ""} (уверенность: ${h.confidence || "—"})`, h.rationale || "", ...(h.notes_applied || []).map(x => "- " + x), ...(h.explanations_used || []).map(x => "- " + x), ``,
-    `## 2. Подсубпозиция`, (r?.sd?.path || []).join(" › "), r?.sd?.rationale || "", ``,
-    `## 3. Официальные документы`, ...((r?.docs?.findings || []).map(x => `- ${x.requisites || x.ref}: ${x.finding} (${x.effect})`)), (r?.docs?.findings || []).length ? "" : "- сведений, влияющих на выбор, не найдено", ``,
-    `## Вопросы`, ...[...(h.questions || []), ...(r?.sd?.questions || [])].map(q => "- " + q), ``, `## Риски`, ...(r?.sd?.risks || []).map(q => "- " + q), ``,
-    ...(r?.critic ? [`## Перекрёстная проверка (${PROVIDERS[r.critic.by]?.title || ""}): ${r.critic.agree ? "согласна" : "замечания"}`, ...(r.critic.issues || []).map(q => "- " + q), ``] : []),
-    `Базы: ${rec.bases.join(", ")}`, `Документы: ${(rec.docs || []).join("; ") || "—"}`, `Проект подготовлен автоматически; решение принимает специалист.`].join("\n");
+  const r = rec.res || {}, d = rec.decision || {}, h = r.hd || rec.heading || {}, fin = r.fin || {};
+  const vs = [r.final, ...(r.alts || [])].filter(Boolean);
+  const h995 = (r.h995 || []).map(x => x.p ? { n: x.p.n, title: x.p.title, codes: x.p.codes } : x);
+  return [`# Заключение по классификации товара`, `Дата: ${iso2dmy(rec.ts.slice(0, 10))} · Номенклатура: ${rec.target} · Направление: ${dirTitle(rec.form.dir)} · Нейросеть: ${rec.provider ? PROVIDERS[rec.provider]?.title : "—"} ${rec.model || ""}`, ``, `## Товар`, describeForm(rec.form), ``,
+    ...(r.warn || []).filter(w => w[0] === "red").map(w => `> **ВНИМАНИЕ: ${w[1]}.** ${w[2]}`), ``,
+    `## Итоговый код: ${d.code ? fmtCode(d.code) : "—"} — достоверность ${d.p || 0}%`,
+    `| Код | Достоверность | Частота использования | ${rec.form.dir === "export" ? "Вывозная пошлина" : "Ввозная пошлина"} | Наименование |`, `|---|---|---|---|---|`,
+    ...vs.map((v, i) => `| ${fmtCode(v.code)}${i ? " (вариант)" : ""} | ${v.p}% | ${v.stat?.share != null ? String(v.stat.share).replace(".", ",") + "% по позиции " + v.stat.h4 : "—"} | ${(v.rate?.text || "—").replace(/\|/g, "/")} | ${(v.text || "").replace(/\|/g, "/").slice(0, 120)} |`), ``,
+    `## Обоснование`, fin.justification || h.rationale || "", ...(fin.rules_applied || []).map(x => "- " + x), ``,
+    ...(r.doubts?.length ? [`## Сомнения`, ...r.doubts.map(x => "- " + x), ``] : []),
+    `## Обязательные правила`, `- Разъяснения ФТС России № 995 (ред. № 641): ${h995.length ? h995.map(x => "п. " + x.n + " «" + x.title + "»").join("; ") : "совпадающих пунктов нет"}`, ``,
+    ...(r.critic ? [`## Перекрёстная проверка (${PROVIDERS[r.critic.by]?.title || ""}): ${r.critic.agree ? "тот же код" : "другой код " + (r.critic.code || r.critic.final_code || "")}`, ``] : []),
+    `Базы: ${rec.bases.join(", ")}`, `Частота использования — доля субпозиции ГС (6 знаков) в ${rec.form.dir === "export" ? "экспорте" : "импорте"} РФ по товарной позиции, по стоимости; зеркальная статистика UN Comtrade.`, `Проект подготовлен автоматически; решение принимает специалист.`].join("\n");
 }
 function copyReport() { navigator.clipboard.writeText(reportMD()).then(() => toast("Скопировано")); }
 function downloadReport() { download("классификация_" + (LAST?.decision?.code || "проект") + ".md", reportMD(), "text/markdown"); }
@@ -1782,31 +1943,34 @@ function persistKeys() {
   LS.set("tnved.keys", rem); SS.set("tnved.keys", ses);
 }
 function providerCard(id, opts = {}) {
-  const P = PROVIDERS[id], c = pcfg(id), q = id === "qwen", t = ptype(id);
+  const P = PROVIDERS[id], c = pcfg(id), q = id === "qwen", t = ptype(id), qp = q ? qpreset(c) : null, needK = q ? qp.key : P.key;
   return `<div class="panel ${q ? "primcard" : ""}" id="lc-${id}"><h3 style="margin-top:0">${esc(P.title)}</h3><p class="small muted">${esc(P.note)}</p>
-    ${q ? `<div class="grid2"><div class="field"><label>Способ подключения</label><select data-k="mode" onchange="saveLLM('qwen',true);renderLLM()"><option value="ollama" ${c.mode !== "openai" ? "selected" : ""}>Ollama (/api/chat)</option><option value="openai" ${c.mode === "openai" ? "selected" : ""}>OpenAI-совместимый сервер (vLLM, SGLang, LM Studio, облако)</option></select></div>
-      <div class="field"><label>&nbsp;</label><label style="font-weight:400"><input type="checkbox" data-k="think" ${c.think !== false ? "checked" : ""}> режим рассуждения (thinking) — точнее, но медленнее</label></div></div>` : ""}
-    <div class="grid2"><div class="field"><label>Адрес API</label><input type="url" data-k="base" value="${esc(q && c.mode === "openai" && /11434/.test(c.base) ? "http://localhost:8000/v1" : c.base)}"></div>
-      <div class="field"><label>Модель</label><input type="text" data-k="model" value="${esc(c.model)}" list="ml-${id}"><datalist id="ml-${id}"></datalist></div>
-      ${P.key || (q && c.mode === "openai") ? `<div class="field"><label>Ключ API${q ? " (если требуется)" : ""}</label><input type="password" data-k="key" value="${esc(KEYS[id] || "")}" autocomplete="off"></div>` : ""}
+    ${q ? `<div class="grid2"><div class="field"><label>Способ подключения</label><select data-k="mode" onchange="qwenPreset(this.value)">${Object.entries(QWEN_PRESETS).map(([k, v]) => `<option value="${k}" ${c.mode === k ? "selected" : ""}>${esc(v.title)}</option>`).join("")}</select></div>
+      <div class="field"><label>Скорость и глубина анализа</label><select data-k="speed">${Object.entries(SPEED).map(([k, v]) => `<option value="${k}" ${c.speed === k ? "selected" : ""}>${esc(v.title)}</option>`).join("")}</select></div></div>` : ""}
+    <div class="grid2"><div class="field"><label>Адрес API</label><input type="url" data-k="base" value="${esc(c.base)}"></div>
+      <div class="field"><label>Модель</label><input type="text" data-k="model" value="${esc(c.model)}" list="ml-${id}"><datalist id="ml-${id}">${q ? qp.models.map(m => `<option value="${esc(m)}">`).join("") : ""}</datalist></div>
+      ${needK || (q && qp.flavor === "vllm") ? `<div class="field"><label>Ключ API${q && !qp.key ? " (если требуется)" : ""}</label><input type="password" data-k="key" value="${esc(KEYS[id] || "")}" autocomplete="off"></div>` : ""}
       ${P.folder ? `<div class="field"><label>ID каталога (folder)</label><input type="text" data-k="folder" value="${esc(c.folder)}"></div>` : ""}
-      <div class="field"><label>Температура <span class="sub">(пусто — не передавать)</span></label><input type="text" data-k="temperature" value="${esc(c.temperature)}"></div>
-      ${t === "ollama" ? `<div class="field"><label>Контекст num_ctx <span class="sub">(Qwen3.8: 32768 и более; больше — точнее, но нужно больше памяти)</span></label><input type="number" data-k="numctx" value="${esc(c.numctx)}"></div>` : ""}</div>
-    <label class="small"><input type="checkbox" data-k="useProxy" ${c.useProxy ? "checked" : ""}> через CORS-прокси</label>
-    ${P.key || q ? `<label class="small"><input type="checkbox" data-k="remember" ${c.remember ? "checked" : ""}> запомнить ключ в этом браузере</label>` : ""}
+      <div class="field"><label>Температура <span class="sub">(пусто — значение по умолчанию модели)</span></label><input type="text" data-k="temperature" value="${esc(c.temperature)}"></div>
+      ${t === "ollama" ? `<div class="field"><label>Контекст num_ctx <span class="sub">(Qwen3.8: 32768 и более)</span></label><input type="number" data-k="numctx" value="${esc(c.numctx)}"></div>` : ""}</div>
+    <label class="small"><input type="checkbox" data-k="useProxy" ${c.useProxy ? "checked" : ""}> через CORS-прокси${q && qp.flavor !== "ollama" && qp.flavor !== "vllm" ? " (для этого сервиса не нужен — запросы из браузера разрешены)" : ""}</label>
+    ${needK || q ? `<label class="small"><input type="checkbox" data-k="remember" ${c.remember ? "checked" : ""}> запомнить ключ в этом браузере</label>` : ""}
     <div class="btns" style="margin-top:8px"><button class="btn small" onclick="saveLLM('${id}')">Сохранить</button><button class="btn small sec" onclick="testLLM('${id}')">Проверить соединение</button><button class="btn small sec" onclick="listModels('${id}')">Список моделей</button><span class="small" id="lt-${id}"></span></div>
-    ${q ? `<details class="more"><summary>Установка Qwen3.8 локально</summary><pre class="code">ollama pull qwen3.8:27b                       # ≈18 ГБ; контекст до 256K, режим рассуждения
-OLLAMA_ORIGINS=https://&lt;логин&gt;.github.io       # разрешить запросы со страницы (затем перезапуск Ollama)
-OLLAMA_ORIGINS=*                              # для теста с диска (file://)
-# vLLM (OpenAI-совместимый): vllm serve Qwen/Qwen3.8-27B --max-model-len 65536</pre><p class="small muted">Проверено 04.12.2026: Hugging Face Qwen/Qwen3.8-27B; библиотека Ollama — теги qwen3.8, qwen3.8:27b. Модели меньшего размера (≤ 9B) для классификации не рекомендуются: на тестах они допускали ошибки выбора позиции.</p></details>` : ""}</div>`;
+    ${q ? `<details class="more"><summary>Как подключить Qwen3.8</summary><ul class="small">
+      <li><b>Alibaba Cloud Model Studio</b>: ключ API — в консоли Model Studio того же региона, что и адрес (ключ другого региона даёт HTTP 401). Модель <span class="kbd">qwen3.8-max</span>; рассуждение управляется параметром enable_thinking.</li>
+      <li><b>OpenRouter</b>: ключ на openrouter.ai; модели <span class="kbd">qwen/qwen3.8-max</span>, <span class="kbd">qwen/qwen3.8-27b</span>, <span class="kbd">qwen/qwen3.8-flash</span> (быстрее, дешевле, менее точна).</li>
+      <li><b>Ollama</b>: <span class="kbd">ollama pull qwen3.8:27b</span> (≈18 ГБ); <span class="kbd">OLLAMA_ORIGINS=https://&lt;логин&gt;.github.io</span>.</li>
+      <li><b>vLLM</b>: <span class="kbd">vllm serve Qwen/Qwen3.8-27B --max-model-len 65536</span>.</li></ul>
+      <p class="small muted">Проверено 07.12.2026: документация Alibaba Cloud Model Studio (OpenAI-совместимый API, deep thinking), каталог OpenRouter; оба сервиса принимают запросы непосредственно из браузера (CORS). Ответы принимаются потоком; при сбое сети или перегрузке сервиса (429/5xx) запрос повторяется автоматически; одинаковые запросы берутся из кэша браузера.</p></details>` : ""}</div>`;
 }
+function qwenPreset(k) { const q = QWEN_PRESETS[k]; LLM.qwen = Object.assign({}, LLM.qwen || {}, { mode: k, base: q.base, model: q.model, useProxy: false }); LS.set("tnved.llm", LLM); renderLLM(); provHint(); }
 function renderLLM() {
   $("#llm-primary").innerHTML = providerCard("qwen");
   const s = secondary(), ids = Object.keys(PROVIDERS).filter(id => id !== "qwen");
   $("#sec-id").innerHTML = `<option value="">— не подключать —</option>` + ids.map(id => `<option value="${id}" ${s.id === id ? "selected" : ""}>${ready(id) ? "● " : "○ "}${esc(PROVIDERS[id].title)}</option>`).join("");
   $("#sec-role").value = s.role || "critic";
   $("#llm-secondary").innerHTML = s.id ? providerCard(s.id) : "";
-  $("#sys-prompt").value = sysPrompt(); $("#proxy-url").value = LS.get("tnved.proxy", ""); $("#llm-timeout").value = LS.get("tnved.timeout", 600);
+  $("#sys-prompt").value = LS.get("tnved.sysv", 1) >= 3 && LS.get("tnved.sys", "") ? LS.get("tnved.sys", "") : DEFAULT_SYS; $("#proxy-url").value = LS.get("tnved.proxy", ""); $("#llm-timeout").value = LS.get("tnved.timeout", 600); $("#llm-idle").value = LS.get("tnved.idle", 180);
 }
 function secChange() { LS.set("tnved.secondary", { id: $("#sec-id").value, role: $("#sec-role").value }); $("#llm-secondary").innerHTML = $("#sec-id").value ? providerCard($("#sec-id").value) : ""; provHint(); }
 function saveLLM(id, silent) {
@@ -1816,7 +1980,8 @@ function saveLLM(id, silent) {
 }
 async function testLLM(id) {
   saveLLM(id, true); const out = $("#lt-" + id); out.textContent = "проверка…";
-  try { const t = await llmCall(id, "Отвечай только JSON.", 'Верни {"ok":true,"model":"<твоё имя модели>"}'); out.innerHTML = `<span class="tag ok">работает</span> ${esc(t.slice(0, 120))}`; }
+  const t0 = Date.now();
+  try { const t = await llmCall(id, "Отвечай только JSON.", 'Верни {"ok":true,"model":"<твоё имя модели>"}', { think: "off", noCache: true }); out.innerHTML = `<span class="tag ok">работает</span> ${((Date.now() - t0) / 1000).toFixed(1)} с · ${esc(t.slice(0, 120))}`; }
   catch (e) { out.innerHTML = `<span class="tag err">ошибка</span> ${esc(e.message.slice(0, 300))}`; }
 }
 async function listModels(id) {
@@ -1825,7 +1990,7 @@ async function listModels(id) {
   catch (e) { out.innerHTML = `<span class="tag err">ошибка</span> ${esc(e.message.slice(0, 300))}`; }
 }
 function saveProxy() { LS.set("tnved.proxy", $("#proxy-url").value.trim()); toast("Сохранено"); }
-function saveSysPrompt() { LS.set("tnved.sys", $("#sys-prompt").value); LS.set("tnved.sysv", 2); toast("Сохранено"); }
+function saveSysPrompt() { LS.set("tnved.sys", $("#sys-prompt").value); LS.set("tnved.sysv", 3); toast("Сохранено"); }
 function resetSysPrompt() { localStorage.removeItem("tnved.sys"); $("#sys-prompt").value = DEFAULT_SYS; toast("Восстановлено"); }
 
 /* ---------------- справочник (дерево) ---------------- */
@@ -1914,7 +2079,7 @@ async function clearHistory() { if (confirm("Очистить журнал?")) {
 function fillProviders() { provHint(); }
 function provHint() {
   const q = ready("qwen"), s = secondary(), c = pcfg("qwen");
-  $("#prov-hint").innerHTML = `<div>Основная: <b>Qwen3.8</b> · ${q ? esc(c.model) + (c.think !== false ? " · рассуждение" : "") : `<span style="color:var(--err)">не настроена</span> — <a data-page="llm">настроить</a>`}</div>
+  $("#prov-hint").innerHTML = `<div>Основная: <b>Qwen3.8</b> · ${q ? esc(c.model) + " · " + esc(qpreset(c).title.split(" — ")[0].replace("Alibaba Cloud ", "")) + " · " + ({ fast: "быстрый", balanced: "сбалансированный", precise: "максимальная точность" }[c.speed] || "сбалансированный") : `<span style="color:var(--err)">не настроена</span> — <a data-page="llm">настроить</a>`}</div>
     <div>Дополнительная: ${s.id ? esc(PROVIDERS[s.id].title) + " · " + (s.role === "both" ? "проверка и резерв" : "перекрёстная проверка") + (ready(s.id) ? "" : ' <span style="color:var(--err)">(не настроена)</span>') : `нет — <a data-page="llm">подключить</a>`}</div>`;
 }
 function fillBasesUI() {
@@ -1950,7 +2115,7 @@ $("#f-desc").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrl
   $("#run-note").textContent = "Ctrl+Enter — запуск";
   fillProviders(); loadSyn();
   try { EXTRA.userDocs = await DB.all("docs"); } catch (e) { console.warn(e); }
-  try { await Promise.all([autoload(), loadExtras()]); } catch (e) { console.error(e); toast("Ошибка загрузки баз: " + e.message, 8000); }
+  try { await Promise.all([autoload(), loadExtras(), loadRules()]); } catch (e) { console.error(e); toast("Ошибка загрузки баз: " + e.message, 8000); }
   fillBasesUI();
   const h = location.hash.slice(1); if (h && $("#p-" + h)) showPage(h);
 })();
