@@ -1,6 +1,6 @@
 {
  "format": "tnved-manifest/1",
- "updated": "2026-12-16",
+ "updated": "2026-12-17",
  "bases": [
   {
    "file": "hs_wco.json",
@@ -8,7 +8,7 @@
    "title": "Гармонизированная система (HS 2022), 6 знаков, англ.",
    "version": "HS 2022",
    "count": 6940,
-   "sha": "a5dfbb8e103a"
+   "sha": "31ce48e6e33e"
   },
   {
    "file": "hts_us.json",
@@ -24,7 +24,7 @@
    "title": "ТН ВЭД ЕАЭС и ЕТТ ЕАЭС — полный текст (PDF ЕЭК, восстановлен)",
    "version": "2026-11-01",
    "count": 18306,
-   "sha": "905249d21840"
+   "sha": "b133e53524b9"
   },
   {
    "file": "tnved_fns.json",
@@ -32,15 +32,15 @@
    "title": "ТН ВЭД ЕАЭС — классификатор ФНС России (TNVED.ZIP)",
    "version": "2023-09-15",
    "count": 14394,
-   "sha": "64647f3bdaf8"
+   "sha": "19ba2c3f82ca"
   },
   {
    "file": "tnved_tws.json",
    "id": "tws_tnved",
    "title": "ТН ВЭД ЕАЭС — действующие коды и ставки (TWS.BY, ежедневная выгрузка)",
-   "version": "2026-12-16",
+   "version": "2026-12-17",
    "count": 13294,
-   "sha": "15e64668070f"
+   "sha": "f140922e08aa"
   }
  ],
  "errors": [
