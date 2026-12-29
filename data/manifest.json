@@ -1,6 +1,6 @@
 {
  "format": "tnved-manifest/1",
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "bases": [
   {
    "file": "hs_wco.json",
@@ -8,7 +8,7 @@
    "title": "Гармонизированная система (HS 2022), 6 знаков, англ.",
    "version": "HS 2022",
    "count": 6940,
-   "sha": "eff0170acbf5"
+   "sha": "9a76121416ba"
   },
   {
    "file": "hts_us.json",
@@ -24,7 +24,7 @@
    "title": "ТН ВЭД ЕАЭС и ЕТТ ЕАЭС — полный текст (PDF ЕЭК, восстановлен)",
    "version": "2026-12-27",
    "count": 18308,
-   "sha": "77f5b1a46e99"
+   "sha": "31136e36abd6"
   },
   {
    "file": "tnved_fns.json",
@@ -32,18 +32,18 @@
    "title": "ТН ВЭД ЕАЭС — классификатор ФНС России (TNVED.ZIP)",
    "version": "2023-09-15",
    "count": 14394,
-   "sha": "547c03d3c962"
+   "sha": "c4e4e65af35b"
   },
   {
    "file": "tnved_tws.json",
    "id": "tws_tnved",
    "title": "ТН ВЭД ЕАЭС — действующие коды и ставки (TWS.BY, ежедневная выгрузка)",
-   "version": "2026-12-28",
+   "version": "2026-12-29",
    "count": 13295,
-   "sha": "43a1f00bbadd"
+   "sha": "94deaf645ef3"
   }
  ],
  "errors": [
-  "us: HTTP Error 403: Forbidden"
+  "us: HTTP Error 503: Service Unavailable"
  ]
 }
